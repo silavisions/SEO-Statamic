@@ -86,6 +86,31 @@ final class EntryMapperTest extends TestCase
         self::assertSame('Event', $list['schema'][0]['@type']);
     }
 
+    public function testRawSchemaJsonAcceptsStringableCodeFieldValue(): void
+    {
+        // Statamic's `code` fieldtype augments to a stringable object
+        // (ArrayableString), not a bare string. The override must still be parsed
+        // instead of silently falling back to the auto-generated node.
+        $value = new class ('{"@type":"Product","name":"P"}') implements \Stringable {
+            public function __construct(private string $json)
+            {
+            }
+
+            public function __toString(): string
+            {
+                return $this->json;
+            }
+        };
+
+        $payload = $this->mapper->toPayload(
+            ['seo_title' => 'T', 'schema_json' => $value],
+            ['schema_type' => 'Article'],
+        );
+
+        self::assertCount(1, $payload['schema']);
+        self::assertSame('Product', $payload['schema'][0]['@type']);
+    }
+
     public function testInvalidRawSchemaJsonIsIgnoredAndAutoNodeKept(): void
     {
         $payload = $this->mapper->toPayload(

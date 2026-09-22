@@ -89,8 +89,14 @@ final class FieldResolver
             if ($trimmed !== '') {
                 return $trimmed;
             }
-        } elseif (is_scalar($value)) {
-            return (string) $value;
+        } elseif (is_scalar($value) || $value instanceof \Stringable) {
+            // Statamic augments some fields (e.g. `code`) to a stringable object
+            // rather than a bare string; coerce so the value is not lost.
+            $string = trim((string) $value);
+
+            if ($string !== '') {
+                return $string;
+            }
         }
 
         $default = $this->map->defaultFor($key);

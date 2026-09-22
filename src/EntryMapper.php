@@ -94,6 +94,16 @@ final class EntryMapper
      */
     private function parseRawSchema(mixed $raw): array
     {
+        // The override is authored in a `code` fieldtype, whose augmented value is
+        // a Statamic ArrayableString (a stringable object), not a bare string.
+        // Coerce it so a pasted JSON-LD block is parsed instead of silently
+        // falling through to the auto-generated node.
+        if ($raw instanceof \Stringable) {
+            $raw = (string) $raw;
+        } elseif (is_array($raw)) {
+            $raw = is_string($raw['code'] ?? null) ? $raw['code'] : null;
+        }
+
         if (! is_string($raw) || trim($raw) === '') {
             return [];
         }
