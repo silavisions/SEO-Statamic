@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SilaSeo\Core\Tests\Schema;
 
 use PHPUnit\Framework\TestCase;
+use SilaSeo\Core\Schema\Types\Article;
+use SilaSeo\Core\Schema\Types\Blog;
 use SilaSeo\Core\Schema\Types\Course;
 use SilaSeo\Core\Schema\Types\Event;
 use SilaSeo\Core\Schema\Types\FAQPage;
@@ -72,5 +74,37 @@ final class SchemaTypesTest extends TestCase
         // Missing startDate fails Event validation.
         self::assertFalse($validator->isValid(new Event('Launch')));
         self::assertTrue($validator->isValid((new Event('Launch'))->startDate('2026-02-01')));
+    }
+
+    public function testArticleCarriesSectionAndPublisherReference(): void
+    {
+        $node = (new Article('How we design'))
+            ->articleSection('Design')
+            ->author('Sara', 'https://example.com/authors/sara')
+            ->publisherId('https://example.com/#organization')
+            ->toArray();
+
+        self::assertSame('Article', $node['@type']);
+        self::assertSame('Design', $node['articleSection']);
+        self::assertSame('Sara', $node['author']['name']);
+        self::assertSame('https://example.com/#organization', $node['publisher']['@id']);
+    }
+
+    public function testBlogListingType(): void
+    {
+        $validator = new Validator();
+
+        $blog = (new Blog('Journal'))
+            ->description('Our writing')
+            ->url('https://example.com/blog')
+            ->publisherId('https://example.com/#organization');
+
+        $node = $blog->toArray();
+
+        self::assertSame('Blog', $node['@type']);
+        self::assertSame('Journal', $node['name']);
+        self::assertSame('https://example.com/blog', $node['url']);
+        self::assertSame('https://example.com/#organization', $node['publisher']['@id']);
+        self::assertTrue($validator->isValid($blog));
     }
 }

@@ -23,12 +23,80 @@ final class EntryMapperTest extends TestCase
             ['fallback_title' => 'Entry Title', 'schema_type' => 'BlogPosting', 'url' => 'https://x/p', 'locale' => 'ar'],
         );
 
+        // The visible meta <title> uses the SEO title, but the schema headline is
+        // the CLEAN entry title so a "%title% | Brand" pattern never leaks into
+        // structured data.
         self::assertSame('Custom SEO', $payload['title']);
         self::assertSame('article', $payload['og_type']);
         self::assertSame('BlogPosting', $payload['schema'][0]['@type']);
-        self::assertSame('Custom SEO', $payload['schema'][0]['headline']);
+        self::assertSame('Entry Title', $payload['schema'][0]['headline']);
         self::assertSame('ar', $payload['schema'][0]['inLanguage']);
         self::assertSame('https://x/p', $payload['schema'][0]['mainEntityOfPage']);
+    }
+
+    public function testBlogPostingCarriesDatesAuthorSectionAndPublisher(): void
+    {
+        $payload = $this->mapper->toPayload(
+            ['seo_title' => 'Post SEO', 'seo_description' => 'Summary'],
+            [
+                'fallback_title' => 'The Post',
+                'schema_type' => 'BlogPosting',
+                'url' => 'https://x/blog/the-post',
+                'locale' => 'ar',
+                'date_published' => '2026-03-05T00:00:00+00:00',
+                'date_modified' => '2026-03-06T10:00:00+00:00',
+                'author' => 'Sara',
+                'author_url' => 'https://x/authors/sara',
+                'article_section' => 'Design',
+                'publisher_id' => 'https://x/#organization',
+            ],
+        );
+
+        $node = $payload['schema'][0];
+
+        self::assertSame('BlogPosting', $node['@type']);
+        self::assertSame('The Post', $node['headline']);
+        self::assertSame('2026-03-05T00:00:00+00:00', $node['datePublished']);
+        self::assertSame('2026-03-06T10:00:00+00:00', $node['dateModified']);
+        self::assertSame('Person', $node['author']['@type']);
+        self::assertSame('Sara', $node['author']['name']);
+        self::assertSame('https://x/authors/sara', $node['author']['url']);
+        self::assertSame('Design', $node['articleSection']);
+        self::assertSame('https://x/#organization', $node['publisher']['@id']);
+    }
+
+    public function testBlogListingUsesBlogType(): void
+    {
+        $payload = $this->mapper->toPayload(
+            ['seo_title' => 'Blog'],
+            [
+                'fallback_title' => 'News',
+                'schema_type' => 'Blog',
+                'url' => 'https://x/blog',
+                'locale' => 'ar',
+                'publisher_id' => 'https://x/#organization',
+            ],
+        );
+
+        $node = $payload['schema'][0];
+
+        self::assertSame('Blog', $node['@type']);
+        self::assertSame('News', $node['name']);
+        self::assertSame('https://x/blog', $node['url']);
+        self::assertSame('https://x/#organization', $node['publisher']['@id']);
+        self::assertArrayNotHasKey('headline', $node);
+    }
+
+    public function testHeadlineIsCappedAt110Characters(): void
+    {
+        $long = str_repeat('a', 200);
+
+        $payload = $this->mapper->toPayload(
+            ['seo_title' => 'T'],
+            ['fallback_title' => $long, 'schema_type' => 'BlogPosting'],
+        );
+
+        self::assertSame(110, mb_strlen($payload['schema'][0]['headline']));
     }
 
     public function testFallsBackToEntryTitleWhenSeoTitleBlank(): void

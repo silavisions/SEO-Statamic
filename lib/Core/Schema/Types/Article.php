@@ -43,6 +43,11 @@ class Article extends AbstractSchemaType
         return $this->set('dateModified', $date);
     }
 
+    public function articleSection(?string $section): static
+    {
+        return $this->set('articleSection', $section);
+    }
+
     public function author(?string $name, ?string $url = null): static
     {
         if ($name === null || $name === '') {

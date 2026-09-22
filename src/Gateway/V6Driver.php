@@ -49,13 +49,23 @@ final class V6Driver implements StatamicGateway
             ],
             'context' => [
                 'fallback_title' => $resolver?->string($entry, 'title', $locale) ?? $this->raw($entry, 'title'),
-                'fallback_image' => null,
+                // Blog structural fields are read directly, not through the SEO
+                // resolver: they describe the post (hero image, dates, author,
+                // section) rather than an editor's SEO override. Any absent field
+                // degrades to null, so a non-blog entry simply carries none of them.
+                'fallback_image' => $this->assetUrl($entry, 'hero_image_path'),
                 'url' => $this->url($entry),
                 'locale' => $locale,
                 'schema_type' => $this->firstFilled(
                     $resolver?->string($entry, 'schema_type', $locale) ?? $this->raw($entry, 'seo_schema_type'),
                     $schemaType,
                 ),
+                'date_published' => $this->isoDate($this->raw($entry, 'published_on')),
+                'date_modified' => $this->lastModified($entry),
+                'author' => $this->raw($entry, 'author'),
+                'author_url' => $this->raw($entry, 'author_url'),
+                'article_section' => $this->raw($entry, 'category'),
+                'publisher_id' => $this->organizationId(),
             ],
             // Delegated: which pages count as existing translations is a property
             // of the project's content model, not of the Statamic version.
@@ -135,6 +145,55 @@ final class V6Driver implements StatamicGateway
         }
 
         return null;
+    }
+
+    /**
+     * Normalise a stored date (Carbon, DateTime, or a plain string) to ISO 8601 so
+     * schema.org datePublished/dateModified are valid; unparseable input is null.
+     */
+    private function isoDate(mixed $value): ?string
+    {
+        try {
+            if ($value instanceof \DateTimeInterface) {
+                return \Illuminate\Support\Carbon::instance($value)->toIso8601String();
+            }
+
+            if (is_string($value) && trim($value) !== '') {
+                return \Illuminate\Support\Carbon::parse($value)->toIso8601String();
+            }
+        } catch (Throwable) {
+            // Unparseable date.
+        }
+
+        return null;
+    }
+
+    private function lastModified(object $entry): ?string
+    {
+        try {
+            if (method_exists($entry, 'lastModified')) {
+                return $entry->lastModified()?->toIso8601String();
+            }
+        } catch (Throwable) {
+            // Fall through.
+        }
+
+        return null;
+    }
+
+    /**
+     * The @id of the site-wide Organization node emitted by MetaService, so a
+     * post's publisher references it instead of duplicating the entity.
+     */
+    private function organizationId(): ?string
+    {
+        try {
+            $base = rtrim((string) url('/'), '/');
+
+            return $base !== '' ? $base . '/#organization' : null;
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     /**

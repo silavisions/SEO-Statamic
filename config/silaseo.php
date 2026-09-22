@@ -60,6 +60,35 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Sitemap
+    |--------------------------------------------------------------------------
+    | `sites` restricts the XML sitemap to the given site handles; an empty list
+    | means every site. A single-language index (e.g. Arabic only) sets ['ar'],
+    | so the other locales never appear even when their entries stay published
+    | (they are kept out of the index by a per-request noindex, not per-entry).
+    | Entries whose slug is "home" are listed at their site root, not the
+    | "/…/home" alias that typically redirects.
+    */
+    'sitemap' => [
+        'sites' => [],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | hreflang
+    |--------------------------------------------------------------------------
+    | Gates the cross-locale <xhtml:link rel="alternate"> entries in the sitemap.
+    | Leave true to list the locale alternates a project already emits; set false
+    | on a single-language site so the sitemap carries no self-referential
+    | alternate. Page-level hreflang is driven by the alternates a page supplies,
+    | independently of this flag.
+    */
+    'hreflang' => [
+        'enabled' => true,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Statamic: field profile
     |--------------------------------------------------------------------------
     | Which entry handles carry which SEO meaning, so a project can adopt this

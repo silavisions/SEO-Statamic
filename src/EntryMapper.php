@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SilaSeo\Statamic;
 
 use SilaSeo\Core\Schema\Types\Article;
+use SilaSeo\Core\Schema\Types\Blog;
 use SilaSeo\Core\Schema\Types\BlogPosting;
 use SilaSeo\Statamic\Schema\RawMetaParser;
 
@@ -22,7 +23,7 @@ final class EntryMapper
 
     /**
      * @param array<string,mixed> $fields  seo_title, seo_description, seo_image(url), seo_canonical, noindex(bool), schema_json(raw JSON-LD string)
-     * @param array<string,mixed> $context fallback_title, fallback_image, url, locale, schema_type
+     * @param array<string,mixed> $context fallback_title, fallback_image, url, locale, schema_type, publisher_id, date_published, date_modified, author, author_url, article_section
      *
      * @return array<string,mixed>
      */
@@ -112,20 +113,62 @@ final class EntryMapper
     }
 
     /**
-     * @param array<string,mixed> $context
+     * Build the auto-generated typed node for the entry.
+     *
+     * A blog listing page renders as `Blog`; a post as `BlogPosting`; anything
+     * else as `Article`. The headline/name is the CLEAN entry title (the
+     * `fallback_title`), not the SEO title, so a "%title% | Brand" pattern never
+     * leaks into structured data. A post also carries its publication dates,
+     * author, section, and a publisher reference to the site-wide Organization.
+     *
+     * @param array<string,mixed> $context fallback_title, locale, url, publisher_id, date_published, date_modified, author, author_url, article_section
      *
      * @return array<string,mixed>
      */
     private function buildSchema(string $type, string $title, ?string $description, ?string $image, array $context): array
     {
-        $article = $type === 'BlogPosting' ? new BlogPosting($title) : new Article($title);
+        $language = $this->trimToNull($context['locale'] ?? null);
+        $url = $this->trimToNull($context['url'] ?? null);
+        $publisherId = $this->trimToNull($context['publisher_id'] ?? null);
+
+        // The clean entry title (without any "| Brand" suffix the SEO title may
+        // carry) is the correct schema headline/name.
+        $name = $this->firstFilled($context['fallback_title'] ?? null, $title) ?? $title;
+
+        if ($type === 'Blog') {
+            return (new Blog($name))
+                ->description($description)
+                ->image($image)
+                ->url($url)
+                ->inLanguage($language)
+                ->publisherId($publisherId)
+                ->toArray();
+        }
+
+        $article = $type === 'BlogPosting'
+            ? new BlogPosting($this->headline($name))
+            : new Article($this->headline($name));
 
         return $article
             ->description($description)
             ->image($image)
-            ->inLanguage($this->trimToNull($context['locale'] ?? null))
-            ->mainEntityOfPage($this->trimToNull($context['url'] ?? null))
+            ->inLanguage($language)
+            ->mainEntityOfPage($url)
+            ->datePublished($this->trimToNull($context['date_published'] ?? null))
+            ->dateModified($this->trimToNull($context['date_modified'] ?? null))
+            ->author($this->trimToNull($context['author'] ?? null), $this->trimToNull($context['author_url'] ?? null))
+            ->articleSection($this->trimToNull($context['article_section'] ?? null))
+            ->publisherId($publisherId)
             ->toArray();
+    }
+
+    /**
+     * schema.org headline is capped at 110 characters; longer titles are cut so
+     * the node stays valid (the visible <title>/<h1> keep the full text).
+     */
+    private function headline(string $title): string
+    {
+        return mb_strlen($title) <= 110 ? $title : mb_substr($title, 0, 110);
     }
 
     private function firstFilled(mixed ...$values): ?string

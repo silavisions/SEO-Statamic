@@ -22,6 +22,7 @@ final class Validator
         'Article' => ['headline'],
         'BlogPosting' => ['headline'],
         'NewsArticle' => ['headline'],
+        'Blog' => ['name'],
         'BreadcrumbList' => ['itemListElement'],
         'Product' => ['name'],
         'Person' => ['name'],
