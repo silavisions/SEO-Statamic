@@ -132,8 +132,9 @@ final class EntryMapper
         $publisherId = $this->trimToNull($context['publisher_id'] ?? null);
 
         // The clean entry title (without any "| Brand" suffix the SEO title may
-        // carry) is the correct schema headline/name.
-        $name = $this->firstFilled($context['fallback_title'] ?? null, $title) ?? $title;
+        // carry) is the correct schema headline/name. content_title is the raw
+        // entry title; fallback_title and $title are last resorts.
+        $name = $this->firstFilled($context['content_title'] ?? null, $context['fallback_title'] ?? null, $title) ?? $title;
 
         if ($type === 'Blog') {
             return (new Blog($name))

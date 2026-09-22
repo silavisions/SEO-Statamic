@@ -99,6 +99,23 @@ final class EntryMapperTest extends TestCase
         self::assertSame(110, mb_strlen($payload['schema'][0]['headline']));
     }
 
+    public function testSchemaHeadlinePrefersCleanContentTitleOverSeoTitle(): void
+    {
+        // The meta <title> keeps the SEO title (with its "| Brand" suffix), but
+        // the schema headline uses the clean content title.
+        $payload = $this->mapper->toPayload(
+            ['seo_title' => 'Clean Post | Brand'],
+            [
+                'content_title' => 'Clean Post',
+                'fallback_title' => 'Clean Post | Brand',
+                'schema_type' => 'BlogPosting',
+            ],
+        );
+
+        self::assertSame('Clean Post | Brand', $payload['title']);
+        self::assertSame('Clean Post', $payload['schema'][0]['headline']);
+    }
+
     public function testFallsBackToEntryTitleWhenSeoTitleBlank(): void
     {
         $payload = $this->mapper->toPayload(['seo_title' => '   '], ['fallback_title' => 'Entry Title']);

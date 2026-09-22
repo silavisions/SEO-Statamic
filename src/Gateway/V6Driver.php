@@ -49,6 +49,10 @@ final class V6Driver implements StatamicGateway
             ],
             'context' => [
                 'fallback_title' => $resolver?->string($entry, 'title', $locale) ?? $this->raw($entry, 'title'),
+                // The clean content title for the schema headline/name. Read raw
+                // (not through the resolver, whose `title` key prefers seo_title)
+                // so a "%title% | Brand" SEO title never lands in structured data.
+                'content_title' => $this->raw($entry, 'title'),
                 // Blog structural fields are read directly, not through the SEO
                 // resolver: they describe the post (hero image, dates, author,
                 // section) rather than an editor's SEO override. Any absent field
