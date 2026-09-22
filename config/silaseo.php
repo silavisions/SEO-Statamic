@@ -68,8 +68,13 @@ return [
     | (they are kept out of the index by a per-request noindex, not per-entry).
     | Entries whose slug is "home" are listed at their site root, not the
     | "/…/home" alias that typically redirects.
+    |
+    | `enabled` registers the package's own /sitemap.xml route. It is off by
+    | default so it never collides with another sitemap package (e.g. pecotamic);
+    | turn it on for a project that serves its sitemap from this package.
     */
     'sitemap' => [
+        'enabled' => false,
         'sites' => [],
     ],
 
