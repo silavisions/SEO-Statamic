@@ -60,6 +60,9 @@ final class V6Driver implements StatamicGateway
                 'fallback_image' => $this->assetUrl($entry, 'hero_image_path'),
                 'url' => $this->url($entry),
                 'locale' => $locale,
+                // schema.org inLanguage wants a language code; on multisite the
+                // strategy's locale is the site HANDLE ("default", "english").
+                'in_language' => $this->language($locale),
                 'schema_type' => $this->firstFilled(
                     $resolver?->string($entry, 'schema_type', $locale) ?? $this->raw($entry, 'seo_schema_type'),
                     $schemaType,
@@ -134,6 +137,26 @@ final class V6Driver implements StatamicGateway
         return null;
     }
 
+    private function language(?string $locale): ?string
+    {
+        if ($locale === null || $locale === '') {
+            return null;
+        }
+
+        try {
+            $site = \Statamic\Facades\Site::get($locale);
+            if ($site !== null) {
+                $lang = method_exists($site, 'lang') ? $site->lang() : null;
+
+                return is_string($lang) && $lang !== '' ? $lang : str_replace('_', '-', (string) $site->locale());
+            }
+        } catch (Throwable) {
+            // Not a site handle: it already is a locale (prefix / suffixed profiles).
+        }
+
+        return str_replace('_', '-', $locale);
+    }
+
     private function locale(object $entry): ?string
     {
         try {
@@ -192,7 +215,9 @@ final class V6Driver implements StatamicGateway
     private function organizationId(): ?string
     {
         try {
-            $base = rtrim((string) url('/'), '/');
+            // Same base MetaService uses for the Organization node's @id, so the
+            // reference resolves (url('/') could be another host or scheme).
+            $base = rtrim(\SilaSeo\Statamic\Settings\SettingsReader::organizationUrl() ?? (string) url('/'), '/');
 
             return $base !== '' ? $base . '/#organization' : null;
         } catch (Throwable) {

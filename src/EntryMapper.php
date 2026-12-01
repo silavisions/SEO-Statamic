@@ -127,7 +127,7 @@ final class EntryMapper
      */
     private function buildSchema(string $type, string $title, ?string $description, ?string $image, array $context): array
     {
-        $language = $this->trimToNull($context['locale'] ?? null);
+        $language = $this->trimToNull($context['in_language'] ?? null) ?? $this->trimToNull($context['locale'] ?? null);
         $url = $this->trimToNull($context['url'] ?? null);
         $publisherId = $this->trimToNull($context['publisher_id'] ?? null);
 

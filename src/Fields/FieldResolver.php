@@ -125,7 +125,27 @@ final class FieldResolver
         $value = $this->raw($entry, $key, $locale);
 
         if (is_string($value)) {
-            return trim($value) !== '' ? trim($value) : null;
+            $value = trim($value);
+
+            // A full URL typed into a text field is used as is.
+            if ($value === '' || preg_match('#^(https?:)?//#i', $value)) {
+                return $value !== '' ? $value : null;
+            }
+
+            // Anything else is an asset path inside a container ("seo/share.jpg"):
+            // the raw value was being emitted as og:image, a URL no crawler can
+            // fetch. Resolve it through the field that holds it.
+            $handle = $this->handleUsed($entry, $key, $locale);
+
+            try {
+                $url = $handle !== null && method_exists($entry, 'augmentedValue')
+                    ? AssetUrl::from($entry->augmentedValue($handle)->value())
+                    : null;
+            } catch (\Throwable) {
+                $url = null;
+            }
+
+            return $url ?? (str_starts_with($value, '/') ? $value : null);
         }
 
         return AssetUrl::from($value);

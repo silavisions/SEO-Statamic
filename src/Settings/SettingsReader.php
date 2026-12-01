@@ -59,7 +59,7 @@ final class SettingsReader
 
         $seo->organization(array_filter([
             'name' => $name,
-            'url' => $this->string($data, 'org_url') ?: rtrim((string) config('app.url'), '/'),
+            'url' => self::organizationUrl() ?? rtrim((string) config('app.url'), '/'),
             'logo' => (string) SettingsGlobal::imageUrl('org_logo'),
             'email' => $this->string($data, 'org_email'),
             'telephone' => $this->string($data, 'org_phone'),
@@ -67,6 +67,31 @@ final class SettingsReader
         ], static fn (mixed $value): bool => $value !== '' && $value !== [] && $value !== null));
 
         $seo->website(['enabled' => true, 'search_url' => $this->string($data, 'search_url') ?: null]);
+    }
+
+    /**
+     * The Organization's URL as the head will emit it (its @id is this + "/#organization"):
+     * the settings value, else -- when the settings name an organization -- the app URL,
+     * else the config organization.
+     */
+    public static function organizationUrl(): ?string
+    {
+        $values = SettingsGlobal::values();
+        $url = is_string($values['org_url'] ?? null) ? trim($values['org_url']) : '';
+
+        if ($url !== '') {
+            return rtrim($url, '/');
+        }
+
+        if (is_string($values['org_name'] ?? null) && trim($values['org_name']) !== '') {
+            $app = rtrim((string) config('app.url'), '/');
+
+            return $app !== '' ? $app : null;
+        }
+
+        $configured = config('silaseo.organization.url');
+
+        return is_string($configured) && $configured !== '' ? rtrim($configured, '/') : null;
     }
 
     /**
