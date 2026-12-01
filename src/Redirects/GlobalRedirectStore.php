@@ -106,6 +106,40 @@ final class GlobalRedirectStore
     }
 
     /**
+     * Record pages that moved (old path => new path) as 301s, keeping the set
+     * clean: rules that pointed at an old path now point at its new one (no
+     * chains), and a rule redirecting AWAY from a new path is dropped -- it would
+     * otherwise hijack the page that now lives there (renaming a page back).
+     *
+     * @param array<string, string> $moves
+     */
+    public function moved(array $moves): void
+    {
+        $rows = $this->all();
+
+        foreach ($moves as $from => $to) {
+            $fromKey = $this->normalize((string) parse_url($from, PHP_URL_PATH));
+            $toKey = $this->normalize((string) parse_url($to, PHP_URL_PATH));
+
+            if ($fromKey === $toKey) {
+                continue;
+            }
+
+            $rows = array_values(array_filter($rows, fn (array $row): bool => ! in_array($this->normalize($row['from']), [$toKey, $fromKey], true)));
+
+            foreach ($rows as $i => $row) {
+                if (($row['match'] ?? 'exact') !== 'prefix' && $row['to'] !== '' && $this->normalize((string) parse_url($row['to'], PHP_URL_PATH)) === $fromKey) {
+                    $rows[$i]['to'] = $to;
+                }
+            }
+
+            $rows[] = ['from' => $from, 'to' => $to, 'status' => 301];
+        }
+
+        $this->save($rows);
+    }
+
+    /**
      * @param list<array{from: string, to: string, status: int, match?: string, enabled?: bool}> $rows
      */
     public function save(array $rows): void

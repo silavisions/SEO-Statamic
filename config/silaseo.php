@@ -73,6 +73,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Redirects
+    |--------------------------------------------------------------------------
+    | `on_uri_change`: when a published page's URL changes (slug renamed, moved
+    | in the tree, or the page a collection is mounted on renamed), a 301 from
+    | every old URL to its new one is added to SEO Settings > Redirects.
+    | `protected`: extra paths a redirect rule may never take over.
+    */
+    'redirects' => [
+        'on_uri_change' => true,
+        'protected' => [],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Indexing policy
     |--------------------------------------------------------------------------
     | The safety net under each entry's noindex toggle.

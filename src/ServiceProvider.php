@@ -180,6 +180,10 @@ class ServiceProvider extends AddonServiceProvider
 
         Event::listen([EntrySaved::class, EntryDeleted::class], SubmitEntryToIndexNow::class . '@handle');
 
+        // A renamed or moved page keeps its old URL alive as a 301.
+        Event::listen(\Statamic\Events\EntrySaving::class, \SilaSeo\Statamic\Redirects\UriChangeRedirects::class . '@saving');
+        Event::listen(EntrySaved::class, \SilaSeo\Statamic\Redirects\UriChangeRedirects::class . '@saved');
+
         $this->bootNav();
 
         $this->publishes([
