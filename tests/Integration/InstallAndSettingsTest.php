@@ -118,7 +118,7 @@ final class InstallAndSettingsTest extends IntegrationTestCase
 
     public function test_a_statamic_site_gets_no_package_migrations_by_default(): void
     {
-        $paths = array_map(static fn (string $p): string => str_replace('\', '/', $p), app('migrator')->paths());
+        $paths = array_map(static fn (string $p): string => str_replace(DIRECTORY_SEPARATOR, '/', $p), app('migrator')->paths());
 
         foreach ($paths as $path) {
             self::assertStringNotContainsString('silaseo/database/migrations', $path);
