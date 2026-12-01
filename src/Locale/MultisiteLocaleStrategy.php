@@ -25,6 +25,14 @@ use Throwable;
  *  - Entry::sites() lists the COLLECTION's configured sites, not the sites the
  *    entry actually exists in. Only in($handle) can answer that, and it returns
  *    null for a localization that was never created.
+ *
+ * Also: a localization that was created but never translated (it still inherits
+ * its title from the origin) is not advertised, since it renders the other
+ * language's text; the `home` page points at its site root, not at the /home
+ * alias that redirects there.
+ *
+ * Config `silaseo.hreflang`: `codes` => 'locale' (en-US, the default) or
+ * 'language' (en); `x_default` => the site handle whose URL is x-default.
  */
 final class MultisiteLocaleStrategy implements LocaleStrategy
 {
@@ -92,7 +100,11 @@ final class MultisiteLocaleStrategy implements LocaleStrategy
                     continue;
                 }
 
-                $url = $this->absoluteUrl($localized);
+                if (! $this->isTranslated($localized)) {
+                    continue;
+                }
+
+                $url = $this->isHome($localized) ? $this->siteRoot($handle) : $this->absoluteUrl($localized);
 
                 if ($url === null) {
                     continue;
@@ -105,6 +117,18 @@ final class MultisiteLocaleStrategy implements LocaleStrategy
                 }
 
                 $alternates[] = ['hreflang' => $hreflang, 'url' => $url];
+
+                if ($handle === self::option('x_default')) {
+                    $default = $url;
+                }
+            }
+
+            if (count($alternates) < 2) {
+                return [];
+            }
+
+            if (isset($default)) {
+                $alternates[] = ['hreflang' => 'x-default', 'url' => $default];
             }
 
             return $alternates;
@@ -127,8 +151,12 @@ final class MultisiteLocaleStrategy implements LocaleStrategy
             $site = Site::get($handle);
 
             if ($site !== null) {
-                $tag = Locale::hreflang(method_exists($site, 'locale') ? $site->locale() : null)
-                    ?? Locale::hreflang(method_exists($site, 'lang') ? $site->lang() : null);
+                $locale = method_exists($site, 'locale') ? $site->locale() : null;
+                $lang = method_exists($site, 'lang') ? $site->lang() : null;
+
+                $tag = self::option('codes') === 'language'
+                    ? Locale::hreflang($lang) ?? Locale::hreflang(is_string($locale) ? explode('_', str_replace('-', '_', $locale))[0] : null)
+                    : Locale::hreflang($locale) ?? Locale::hreflang($lang);
 
                 if ($tag !== null) {
                     return $tag;
@@ -170,6 +198,58 @@ final class MultisiteLocaleStrategy implements LocaleStrategy
         $localized = $entry->in($handle);
 
         return is_object($localized) ? $localized : null;
+    }
+
+    /**
+     * A localization with no title of its own inherits the origin's text: it was
+     * created but never translated.
+     */
+    private function isTranslated(object $entry): bool
+    {
+        try {
+            $origin = method_exists($entry, 'origin') ? $entry->origin() : null;
+
+            if ($origin === null || ! method_exists($entry, 'data')) {
+                return true;
+            }
+
+            $title = $entry->data()->get('title');
+
+            return is_string($title) && trim($title) !== '';
+        } catch (Throwable) {
+            return true;
+        }
+    }
+
+    private function isHome(object $entry): bool
+    {
+        try {
+            return method_exists($entry, 'slug') && $entry->slug() === 'home';
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    private function siteRoot(string $handle): ?string
+    {
+        try {
+            $url = rtrim((string) Site::get($handle)?->absoluteUrl(), '/');
+
+            return $url !== '' ? $url : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    private static function option(string $key): ?string
+    {
+        try {
+            $value = config('silaseo.hreflang.' . $key);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return is_string($value) && $value !== '' ? $value : null;
     }
 
     private function isPublished(object $entry): bool

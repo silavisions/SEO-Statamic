@@ -134,6 +134,10 @@ return [
     */
     'hreflang' => [
         'enabled' => true,
+        // 'locale' emits the site locale (en-US); 'language' only the language (en).
+        'codes' => 'locale',
+        // Site handle whose URL is the x-default alternate, e.g. 'ar'. null = none.
+        'x_default' => null,
     ],
 
     /*
