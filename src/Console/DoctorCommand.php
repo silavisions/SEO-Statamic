@@ -39,6 +39,7 @@ final class DoctorCommand extends Command
         $this->checkSettingsGlobal();
         $this->checkFieldsetSource();
         $this->checkCollections($map);
+        $this->checkAssetContainers();
         $this->checkHeadRendering();
         $this->checkShadowedRoutes();
         $this->checkFeatures();
@@ -100,6 +101,23 @@ final class DoctorCommand extends Command
                     $this->ok("{$label}: SEO fields present");
                 }
             }
+        }
+    }
+
+    private function checkAssetContainers(): void
+    {
+        try {
+            $containers = \Statamic\Facades\AssetContainer::all();
+        } catch (Throwable) {
+            return;
+        }
+
+        foreach ($containers as $container) {
+            $fields = $container->blueprint()->fields()->all();
+
+            $fields->has('decorative')
+                ? $this->ok("assets/{$container->handle()}: images can be marked decorative")
+                : $this->warn("assets/{$container->handle()}: no Decorative switch (replace its alt field with  - import: 'silaseo::asset')");
         }
     }
 

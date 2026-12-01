@@ -1,0 +1,17 @@
+title: 'Image accessibility'
+fields:
+  -
+    handle: decorative
+    field:
+      type: toggle
+      display: 'Decorative image'
+      instructions: 'Purely visual (a divider, a background, an icon next to its label). Its alt text is left empty so screen readers and search engines skip it.'
+      default: false
+  -
+    handle: alt
+    field:
+      type: text
+      display: 'Alt text'
+      instructions: 'Describe what the image shows, as you would to someone who cannot see it. Left empty, the page or card title is used.'
+      unless:
+        decorative: true

@@ -35,3 +35,25 @@ if (! function_exists('silaseo_settings')) {
         app(SettingsReader::class)->applyTo(app(MetaService::class));
     }
 }
+
+if (! function_exists('silaseo_alt')) {
+    /**
+     * Alt text for an image: empty when the asset is marked decorative, else its
+     * alt, else $fallback (e.g. the card title).
+     */
+    function silaseo_alt(mixed $image, string $fallback = ''): string
+    {
+        return \SilaSeo\Statamic\Support\ImageAlt::text($image, $fallback);
+    }
+}
+
+if (! function_exists('silaseo_img_attrs')) {
+    /**
+     * `alt="…"` for an image, or `alt="" role="presentation"` when it is
+     * decorative. Print unescaped: {!! silaseo_img_attrs($image, $title) !!}
+     */
+    function silaseo_img_attrs(mixed $image, string $fallback = ''): string
+    {
+        return \SilaSeo\Statamic\Support\ImageAlt::attributes($image, $fallback);
+    }
+}
