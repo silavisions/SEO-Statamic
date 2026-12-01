@@ -40,6 +40,7 @@ class ServiceProvider extends AddonServiceProvider
     protected $commands = [
         Console\InstallCommand::class,
         Console\DoctorCommand::class,
+        Console\ImportRedirectsCommand::class,
     ];
 
     /**
