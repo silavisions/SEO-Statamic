@@ -57,51 +57,46 @@ the Control Panel assets are shipped per version.
 
 ## Installation
 
-The package is published on [Packagist](https://packagist.org/packages/silaseo/seo),
-so a single Composer command installs it — no custom repository entry required.
-
-**1. Require the package:**
-
 ```bash
 composer require silaseo/seo
+php artisan silaseo:install
+php artisan vendor:publish --provider="SilaSeo\Statamic\ServiceProvider" --force   # Control Panel assets
 ```
 
-The service providers and the `Seo` facade are auto-discovered — no manual registration.
+`silaseo:install` creates the **SEO Settings** global (`seo_settings`) on every site and
+its blueprint. The blueprint only *imports* the package's settings fieldsets, so settings
+added to the package appear with `composer update`. It is safe to re-run; it never
+overwrites a customised blueprint unless you pass `--force` (the old one is kept as a
+backup).
 
-**2. Publish the Control Panel assets** (required so the analysis panel renders):
+Optional publishes:
 
 ```bash
-php artisan vendor:publish --provider="SilaSeo\Statamic\ServiceProvider" --force
+php artisan vendor:publish --tag=silaseo-config       # config/silaseo.php
+php artisan vendor:publish --tag=silaseo-migrations   # plain-Laravel Eloquent layer only
 ```
 
-**3. Publish what you need** (all optional):
+> **Re-publishing:** after every package update, re-run the `--provider … --force` command
+> so the newest Control Panel bundle is copied into `public/`.
+
+Then check the site:
 
 ```bash
-# Configuration file -> config/silaseo.php
-php artisan vendor:publish --tag=silaseo-config
-
-# The SEO fieldset -> resources/fieldsets/seo.yaml (skip if you keep your own)
-php artisan vendor:publish --tag=silaseo-fieldset
-
-# Database migrations (only for the plain-Laravel / Eloquent integration)
-php artisan vendor:publish --tag=silaseo-migrations
+php artisan silaseo:doctor
 ```
 
-> **Re-publishing:** whenever you update the package, re-run the `--provider … --force`
-> command so the newest Control Panel bundle is copied into `public/`.
+The doctor is read-only. It reports a missing settings global, blueprints without SEO
+fields, published fieldset copies, views that never render the head or build their own,
+static `public/robots.txt` / `public/sitemap.xml` files shadowing the package routes, and
+missing Organization details. It exits non-zero on errors, so it can gate a deploy.
 
 ---
 
 ## Quick start
 
-### 1. Add the SEO fields to your blueprints
+### 1. Add the SEO fields to every public collection
 
-**This step is required, and it is per-blueprint.** Nothing is injected automatically —
-the fields and the analysis panel appear only in the blueprints that import the fieldset.
-Repeat it for **every** collection you want SEO on (pages, blogs, courses, …).
-
-Import the whole shipped fieldset with a single `- import: seo` line. Give it its own tab
-for a clean **SEO** tab in the publish form:
+Import the fieldset **from the package** with one line, in its own tab:
 
 ```yaml
 # resources/blueprints/collections/blogs/blog.yaml
@@ -113,114 +108,61 @@ tabs:
     sections:
       -
         fields:
-          - import: seo    # ← brings ALL the SEO fields + the analysis panel
+          - import: 'silaseo::seo'   # every SEO field + the analysis panel
 ```
 
-> **Import the fieldset, not just the report field.** `- import: seo` pulls in the full
-> [SEO fields](#seo-fields) (focus keyword, title, description, image, canonical, noindex,
-> schema) **and** the live [analysis panel](#the-seo-analysis-panel). If you add only the
-> `seo_report` field, the tab shows the analysis panel with nothing to fill in — the panel
-> reads those input fields, so it needs them present.
+`silaseo::seo` is read from the installed package, so a field added to the package
+reaches every site on `composer update`. Do **not** publish a copy into
+`resources/fieldsets/` -- a copy freezes the fields at the version you published.
 
-If a `seo` tab already exists but is **empty** (`sections: [ {} ]`), that is why the tab
-looks blank or missing — replace the empty section with the `- import: seo` block above.
+In the Control Panel blueprint builder: open the blueprint, add a tab **SEO**, choose
+**Link Existing** → the fieldset **SEO** (from SilaSEO) → **import the whole fieldset**,
+then **Save**. If your deployment overwrites `resources/` from git, commit the blueprint
+file the Control Panel wrote.
 
-#### …or add it from the Control Panel UI (Statamic 4 / 5)
+### 2. Put the head tag in your layout
 
-If you would rather not touch YAML, the blueprint builder in the Control Panel does exactly
-the same thing — it writes the `import: seo` line into the blueprint file for you. This
-walkthrough matches the **Statamic 4 and 5** builder (the one with **Link Existing** /
-**Create Field** buttons). Statamic 6 is the same idea with slightly different labels.
+That is the only thing a layout needs. Right before it renders, the package applies the
+SEO Settings global and the entry being viewed (Statamic's current page, or the entry at
+the requested URI for a Laravel route).
 
-**A. Open the blueprint editor**
-
-1. Sign in to the Control Panel at `https://<your-domain>/cp`.
-2. In the left sidebar open **Fields → Blueprints**.
-   (Alternatively: **Collections → Blogs**, then the **⋯** menu at the top right → **Edit Blueprint**.)
-3. Under the **Collections** group, click your collection (e.g. **Blogs**), then open its
-   blueprint (e.g. **Blog**). You are now on the **Edit Blueprint** screen with a tab bar:
-   `En · Ar · Card · SEO · Sidebar`.
-
-**B. Get to (or create) the SEO tab**
-
-4. Click the **SEO** tab. If there is no SEO tab yet, click the **+** at the right end of the
-   tab bar and name the new tab `SEO`.
-5. Inside the tab you'll see a section card (it may be called **New Section**) with the hint
-   *"Add or drag fields here"* and two buttons under it: **Link Existing** and **Create Field**.
-   - Optional: click the **pencil ✏️** on the section header to give it a clearer name.
-   - **If the section already contains a lone `Seo Report` field, delete it first** (hover the
-     field → **trash 🗑**). You want the *whole* fieldset, not just the report — see the note
-     above.
-
-**C. Import the whole fieldset**
-
-6. Click **Link Existing** (the button with the 🔗 chain icon — this is what older docs call
-   *"Import Fieldset"*). **Do not** use **Create Field**; that builds a brand-new field instead
-   of pulling in ours.
-7. A modal opens listing your fieldsets. Find and select the one named **SEO** (handle `seo`).
-8. Choose **Import whole fieldset** (the import action shown next to the fieldset's name) —
-   **not** the individual fields underneath it. This is the important part:
-   - **Import whole fieldset** → writes a single `import: seo` reference. You get all SEO
-     fields **and** the analysis panel, and the blueprint stays linked to the fieldset, so any
-     future change to the fieldset flows through automatically.
-   - **Picking fields one by one** → links each field separately and does *not* stay in sync
-     with the fieldset. Avoid this.
-9. Close the modal. The section now shows the imported **SEO** fieldset as a single card
-   (its fields are pulled in from the fieldset, so you won't edit them individually here).
-
-**D. Save**
-
-10. Click **Save** at the top right of the Edit Blueprint screen. (Nothing is written until you
-    press Save — leaving the page without saving discards the import.)
-11. Open any entry in that collection and switch to the **SEO** tab. You should now see the
-    focus keyword, SEO title, meta description, share image, canonical, noindex and schema
-    fields, followed by the live analysis panel (score, checklist, SERP & social previews).
-
-> **On a server / when you deploy with `git pull`:** the builder saves your change straight
-> into `resources/blueprints/collections/<collection>/<blueprint>.yaml` **on that server**. If
-> your deployment overwrites `resources/` from git, the next deploy will wipe this edit — so
-> also add the same `- import: seo` block to the blueprint in your project repo (or commit the
-> file the CP just wrote) to make it permanent.
-
-### 2. Render the SEO `<head>`
-
-Apply the site-wide settings and the current entry, then output the head. The cleanest
-place is your layout.
-
-**Blade layout** (recommended):
+**Blade**
 
 ```blade
-@php
-    silaseo_settings();                      // site-wide defaults + Organization schema
-    if (isset($page)) silaseo_entry($page);  // this entry's meta, JSON-LD and hreflang
-@endphp
-<!doctype html>
-<html lang="{{ $site->locale ?? 'en' }}">
 <head>
     <meta charset="utf-8">
-    @seoHead   {{-- prints all title/meta/link/JSON-LD tags --}}
+    @seoHead            {{-- or <x-seo-head /> --}}
 </head>
 ```
 
-You can also use the component `<x-seo-head />` instead of `@seoHead`.
-
-**Antlers layout:**
+**Antlers**
 
 ```antlers
 <head>
     <meta charset="utf-8" />
-    {{ seo }}   {{# renders the resolved SEO head block #}}
+    {{ seo }}
 </head>
 ```
 
-> `silaseo_entry($entry, $schemaType = 'Article')` applies an entry's SEO to the request
-> and returns the entry. `silaseo_settings()` applies the site-wide **SEO Settings** global.
+A page can still set things explicitly, and explicit calls always win over the automatic
+step: `silaseo_entry($entry, 'BlogPosting')`, `silaseo_settings()`,
+`Seo::for([...])`, `Seo::title('...')`, `Seo::noindex()`.
 
-### 3. Fill in the SEO Settings global (optional but recommended)
+Per-collection schema types (used when an entry's **Schema type** is left on Default):
 
-Create a global set named `seo_settings` to hold site-wide defaults (site name, default
-share image, Organization details, robots.txt body, IndexNow key). These feed the cascade
-and the automatic Organization schema.
+```php
+// config/silaseo.php
+'statamic' => [
+    'schema_types' => ['blogs' => 'BlogPosting', 'blog_categories' => 'Blog'],
+],
+```
+
+To switch the automatic step off: `silaseo.statamic.auto.settings` / `.entry` => `false`.
+
+### 3. Fill in SEO Settings
+
+**Globals → SEO Settings**: organization (name, logo, social profiles), title pattern,
+default share image, site verification, IndexNow key, redirects and robots.txt.
 
 ---
 
@@ -292,21 +234,23 @@ Served automatically at `/robots.txt` from the `seo_settings` global. No setup n
 
 Set an IndexNow key in the SEO settings (or `config('silaseo.integrations.indexnow_key')`).
 The key-verification file is served automatically at `/{key}.txt`, and saving or deleting
-an entry pings IndexNow in the background.
+a published, indexable entry pings IndexNow after the response is sent.
 
 ### Sitemap
 
-The controller is provided but **not routed for you**, so you control the URL. Register it
-in your site's `routes/web.php`:
+Turn on the package's `/sitemap.xml` route (off by default so it never collides with
+another sitemap package):
 
 ```php
-use SilaSeo\Statamic\Http\Controllers\SitemapController;
-
-Route::get('sitemap.xml', SitemapController::class);
+// config/silaseo.php
+'sitemap' => ['enabled' => true, 'sites' => [], 'cache_minutes' => 60],
 ```
 
-It emits every published, indexable entry across all sites with hreflang alternates and
-image entries.
+It lists only indexable URLs: published and inside their publish window, not noindexed, not
+a redirect entry, not taken over by a CP redirect, and not pointing their canonical
+elsewhere. Alternates use the site language as `hreflang`, images come from the share-image
+field. The XML is cached per host and rebuilt after any entry save, page-tree move or SEO
+Settings save. Remove a static `public/sitemap.xml` (the doctor warns about it).
 
 ---
 
@@ -530,15 +474,15 @@ blueprint (e.g. `resources/blueprints/collections/blogs/blog.yaml`) and make sur
     sections:
       -
         fields:
-          - import: seo
+          - import: 'silaseo::seo'
 ```
 
 A tab defined as `sections: [ {} ]` (an empty section) renders blank — that's the usual
-cause. See [Quick start → step 1](#1-add-the-seo-fields-to-your-blueprints).
+cause. See [Quick start → step 1](#1-add-the-seo-fields-to-every-public-collection).
 
 ### The SEO tab shows the analysis panel but no fields to fill in
 
-You added the `seo_report` field on its own. Use the full `- import: seo` so the input
+You added the `seo_report` field on its own. Use the full `- import: 'silaseo::seo'` so the input
 fields (focus keyword, title, description, image, canonical, …) come in with it — the
 panel analyses those fields, so they must be present.
 
@@ -579,6 +523,16 @@ Run the test suite:
 
 ```bash
 composer install
+vendor/bin/phpunit
+```
+
+Suites: `core`, `laravel` and `statamic` are unit tests; `integration` boots a real
+Statamic with the addon (fieldset namespace, install/doctor, the automatic head, redirects,
+sitemap, IndexNow) and needs Statamic 5 or 6 (`Statamic\Testing\AddonTestCase` does not exist
+in 4). To check another Statamic major, run in a scratch copy:
+
+```bash
+composer require statamic/cms:~5.73.0 -W        # integration suite included
 vendor/bin/phpunit
 ```
 

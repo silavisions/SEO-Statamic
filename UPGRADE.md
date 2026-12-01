@@ -1,0 +1,44 @@
+# Upgrading to SilaSEO 3
+
+v3 makes the package the single place a site's SEO is managed: fields, settings, redirects,
+sitemap and the head all come from the package, so a change released here reaches every
+site with `composer update`.
+
+## Per-site checklist
+
+1. `composer require silaseo/seo:^3.0`
+2. `php artisan silaseo:install` — creates the `seo_settings` global if missing and its
+   blueprint. If the site already has a custom `seo_settings` blueprint the command lists
+   the package settings it lacks; re-run with `--force` to replace it (a backup is kept
+   next to it).
+3. In every public collection blueprint, replace `- import: seo` with
+   `- import: 'silaseo::seo'`, then delete `resources/fieldsets/seo.yaml` (the published
+   copy). Field handles are unchanged, so no content changes.
+4. In the layout, keep only `@seoHead` / `<x-seo-head />` / `{{ seo }}`. Calls to
+   `silaseo_settings()` and `silaseo_entry($page)` can be removed (they still work and still
+   win, but are no longer needed). If you passed a schema type to `silaseo_entry()`, move it
+   to `silaseo.statamic.schema_types`.
+5. `php artisan vendor:publish --provider="SilaSeo\Statamic\ServiceProvider" --force`
+6. `php artisan silaseo:doctor` and fix what it reports.
+
+## Behaviour changes
+
+| Area | v2 | v3 |
+|---|---|---|
+| Head | Layout had to call `silaseo_settings()` / `silaseo_entry()`; the Antlers tag ignored both | Applied automatically before the head renders (`silaseo.statamic.auto`) |
+| Fieldset | Published copy in each project | Imported from the package as `silaseo::seo` |
+| Settings global | Created by hand; Redirects screen silently saved nothing without it | `silaseo:install`; saving without it raises an error |
+| Multisite settings | Read with `data()`: non-default sites saw nothing | Read with `values()`: sites inherit the default site |
+| og:image | An asset field emitted its container path | Absolute URL of the asset |
+| Schema `inLanguage` | Site handle (`default`) | Site language (`ar`, `en`) |
+| Redirects | Exact, case-sensitive, encoded Arabic never matched, GET only, query dropped, A→B→A loops | Decoded + case-insensitive, HEAD too, query kept, loops ignored, chains in one hop, prefix rules, protected paths |
+| Sitemap | Listed drafts in window, redirected pages, canonical-elsewhere pages; `hreflang="default"`; uncached | Only indexable URLs, language codes, cached per host and invalidated on save |
+| robots.txt | No `Sitemap:` line | Absolute `Sitemap:` line when the package sitemap is on |
+| IndexNow | Synchronous during the save; pinged drafts and noindex pages; `{key}.txt` captured any 8+ char text file | After the response; published, indexable pages only; key must contain a digit |
+| Migrations | Loaded on every site (`migrate` created `seo_*` tables) | Only with `silaseo.database.enabled` / `SILASEO_DATABASE=true` |
+| CP Redirects / 404 screens | Any CP user | `view`/`edit` permission on the `seo_settings` global |
+
+## Requirements
+
+`import: 'silaseo::seo'` needs v3 installed: on an older version Statamic throws when it
+cannot find the namespace.

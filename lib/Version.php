@@ -16,7 +16,7 @@ namespace SilaSeo;
  */
 final class Version
 {
-    public const CURRENT = '2.1.1';
+    public const CURRENT = '3.0.0-dev';
 
     public static function current(): string
     {
