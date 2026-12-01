@@ -71,4 +71,37 @@ final class MetaServiceTest extends TestCase
         self::assertStringContainsString('hreflang="x-default"', $head);
         self::assertStringContainsString('من نحن', $head);
     }
+
+    public function testAHandWrittenOrganizationReplacesTheAutomaticOne(): void
+    {
+        $head = Seo::forUrl('https://example.com/p')->forLocale('en')
+            ->for(['title' => 'P', 'schema' => [
+                ['@type' => 'EducationalOrganization', 'name' => 'Hand written'],
+                ['@type' => 'WebSite', 'name' => 'Hand written site', 'url' => 'https://example.com'],
+            ]])
+            ->head();
+
+        self::assertSame(1, substr_count($head, 'Organization"'), 'one organization node');
+        self::assertSame(1, substr_count($head, '"@type":"WebSite"'));
+        self::assertStringContainsString('"@type":"EducationalOrganization","name":"Hand written","@id":"https:\/\/example.com\/#organization"', $head);
+    }
+
+    public function testANestedOrganizationDoesNotCount(): void
+    {
+        $head = Seo::forUrl('https://example.com/c')->forLocale('en')
+            ->for(['title' => 'C', 'schema' => [['@type' => 'Course', 'name' => 'C', 'provider' => ['@type' => 'Organization', 'name' => 'X']]]])
+            ->head();
+
+        self::assertStringContainsString('"@id":"https:\/\/example.com\/#organization"', $head);
+        self::assertStringContainsString('"@type":"WebSite"', $head);
+    }
+
+    public function testPayloadMetaTagsAreRendered(): void
+    {
+        $head = Seo::forUrl('https://example.com/m')->forLocale('en')
+            ->for(['title' => 'M', 'meta' => [['key' => 'author', 'content' => 'Pro Team', 'property' => false]]])
+            ->head();
+
+        self::assertStringContainsString('<meta name="author" content="Pro Team">', $head);
+    }
 }

@@ -49,6 +49,7 @@ final class V6Driver implements StatamicGateway
                     ? $resolver->bool($entry, 'nofollow', $locale)
                     : (bool) $this->raw($entry, 'seo_nofollow'),
                 'schema_json' => $resolver?->string($entry, 'schema_json', $locale) ?? $this->raw($entry, 'seo_schema_json'),
+                'legacy_meta' => $resolver?->legacyMeta($entry, $locale),
             ],
             'context' => [
                 'fallback_title' => $resolver?->string($entry, 'title', $locale) ?? $this->raw($entry, 'title'),

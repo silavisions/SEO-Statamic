@@ -189,6 +189,16 @@ final class SeoContextBuilder
                 continue;
             }
 
+            if ($key === 'meta' && is_array($value)) {
+                foreach ($value as $tag) {
+                    if (is_array($tag) && is_string($tag['key'] ?? null) && is_string($tag['content'] ?? null)) {
+                        $this->metaTag($tag['key'], $tag['content'], (bool) ($tag['property'] ?? false));
+                    }
+                }
+
+                continue;
+            }
+
             if ($key === 'schema' && is_array($value)) {
                 foreach ($value as $node) {
                     if (is_array($node)) {

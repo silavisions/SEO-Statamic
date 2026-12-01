@@ -29,9 +29,11 @@ final class EntryMapper
      */
     public function toPayload(array $fields, array $context): array
     {
+        $legacy = $this->legacy($fields['legacy_meta'] ?? null);
+
         $title = $this->firstFilled($fields['seo_title'] ?? null, $context['fallback_title'] ?? null);
-        $description = $this->trimToNull($fields['seo_description'] ?? null);
-        $image = $this->firstFilled($fields['seo_image'] ?? null, $context['fallback_image'] ?? null);
+        $description = $this->firstFilled($fields['seo_description'] ?? null, $legacy['description']);
+        $image = $this->firstFilled($fields['seo_image'] ?? null, $context['fallback_image'] ?? null, $legacy['image']);
         $canonical = $this->trimToNull($fields['seo_canonical'] ?? null);
 
         $payload = [
@@ -42,8 +44,8 @@ final class EntryMapper
             'og_type' => 'article',
         ];
 
-        $noindex = ! empty($fields['noindex']);
-        $nofollow = ! empty($fields['nofollow']);
+        $noindex = ! empty($fields['noindex']) || in_array('noindex', $legacy['robots'], true);
+        $nofollow = ! empty($fields['nofollow']) || in_array('nofollow', $legacy['robots'], true);
 
         if ($noindex) {
             $payload['robots'] = ['noindex', $nofollow ? 'nofollow' : 'follow'];
@@ -51,10 +53,14 @@ final class EntryMapper
             $payload['robots'] = ['nofollow'];
         }
 
-        $schema = $this->buildSchemaGraph($fields, $context, $title, $description, $image);
+        $schema = $this->buildSchemaGraph($fields, $context, $title, $description, $image, $legacy['schema']);
 
         if ($schema !== []) {
             $payload['schema'] = $schema;
+        }
+
+        if ($legacy['meta'] !== []) {
+            $payload['meta'] = $legacy['meta'];
         }
 
         return array_filter($payload, static fn (mixed $value): bool => $value !== null && $value !== '');
@@ -69,12 +75,19 @@ final class EntryMapper
      *
      * @return list<array<string,mixed>>
      */
-    private function buildSchemaGraph(array $fields, array $context, ?string $title, ?string $description, ?string $image): array
+    private function buildSchemaGraph(array $fields, array $context, ?string $title, ?string $description, ?string $image, array $legacySchema = []): array
     {
         $raw = $this->parseRawSchema($fields['schema_json'] ?? null);
 
         if ($raw !== []) {
             return $raw;
+        }
+
+        // JSON-LD an editor wrote by hand before the schema field existed is the
+        // page's override too: generating a second node of our own beside it is
+        // how pages ended up with two Course or two Article blocks.
+        if ($legacySchema !== []) {
+            return $legacySchema;
         }
 
         if ($title !== null) {
@@ -166,6 +179,49 @@ final class EntryMapper
             ->articleSection($this->trimToNull($context['article_section'] ?? null))
             ->publisherId($publisherId)
             ->toArray();
+    }
+
+    /**
+     * Keys the head already renders from structured fields. A copy of one in the
+     * hand-written markup is used only to fill a gap, never printed twice.
+     */
+    private const RENDERED_META = [
+        'description', 'robots', 'viewport', 'charset',
+        'og:title', 'og:description', 'og:url', 'og:type', 'og:image', 'og:locale', 'og:site_name',
+        'twitter:card', 'twitter:title', 'twitter:description', 'twitter:image', 'twitter:site',
+    ];
+
+    /**
+     * What a project's hand-written meta field (`legacy_meta` in the profile)
+     * still contributes once structured fields exist: values that fill gaps, its
+     * JSON-LD, and the remaining meta tags. Loose text -- a pasted keyword list,
+     * a stray sentence -- is dropped; it was being printed into <head> as is.
+     *
+     * @return array{description: string|null, image: string|null, robots: list<string>, schema: list<array<string,mixed>>, meta: list<array{key: string, content: string, property: bool}>}
+     */
+    private function legacy(mixed $raw): array
+    {
+        $parsed = $this->rawMeta->parse(is_string($raw) || $raw instanceof \Stringable ? (string) $raw : null);
+
+        $legacy = ['description' => null, 'image' => null, 'robots' => [], 'schema' => $parsed['schema'], 'meta' => []];
+
+        foreach ($parsed['meta'] as $tag) {
+            $key = strtolower($tag['key']);
+
+            if ($key === 'description' || $key === 'og:description') {
+                $legacy['description'] ??= $tag['content'];
+            } elseif ($key === 'og:image' || $key === 'twitter:image') {
+                $legacy['image'] ??= preg_match('#^https?://#i', $tag['content']) ? $tag['content'] : null;
+            } elseif ($key === 'robots') {
+                $legacy['robots'] = array_map(static fn (string $t): string => strtolower(trim($t)), explode(',', $tag['content']));
+            }
+
+            if (! in_array($key, self::RENDERED_META, true)) {
+                $legacy['meta'][] = $tag;
+            }
+        }
+
+        return $legacy;
     }
 
     /**

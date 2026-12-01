@@ -25,6 +25,7 @@ final class SessionLocaleTest extends HeadTestCase
             'suffixable' => ['title', 'description'],
             'fields' => ['title' => 'seo_title', 'description' => 'seo_description', 'robots' => 'seo_noindex'],
             'fallbacks' => ['title' => ['title']],
+            'legacy_meta' => 'meta_tags',
         ]);
         $app['config']->set('silaseo.statamic.locales', ['en' => [], 'ar' => []]);
     }
@@ -78,5 +79,22 @@ final class SessionLocaleTest extends HeadTestCase
 
         app()->setLocale('fr');
         self::assertSame('en', $strategy->current(), 'an unconfigured locale reads as the default');
+    }
+
+    public function test_hand_written_meta_tags_per_language_are_used_once(): void
+    {
+        $this->makeEntry('course', [
+            'title' => 'Accounting', 'title_ar' => 'محاسبة',
+            'meta_tags' => '<script type="application/ld+json">{"@type":"Course","name":"Accounting EN"}</script>',
+            'meta_tags_ar' => "<script type=\"application/ld+json\">{\"@type\":\"Course\",\"name\":\"محاسبة\"}</script>\nمحاسبة, دورات",
+        ]);
+
+        $html = $this->page('ar');
+
+        self::assertSame(1, substr_count($html, '"@type":"Course"'));
+        self::assertStringContainsString('"name":"محاسبة"', $html);
+        self::assertStringNotContainsString('Accounting EN', $html);
+        self::assertStringNotContainsString('"@type":"Article"', $html);
+        self::assertStringNotContainsString('محاسبة, دورات', $html, 'loose text never reaches the head');
     }
 }

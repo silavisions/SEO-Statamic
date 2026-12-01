@@ -319,6 +319,12 @@ class MetaService
             $this->overrides,
         ])));
 
+        // Site-wide nodes the page already supplies itself (hand-written JSON-LD)
+        // are not generated a second time.
+        $pageTypes = $this->topLevelTypes([...(array) ($payload['schema'] ?? []), ...$this->extraSchema]);
+        $payload['schema'] = $this->adoptOrganizationId((array) ($payload['schema'] ?? []), $pageTypes);
+        $extraSchema = $this->adoptOrganizationId($this->extraSchema, $pageTypes);
+
         $builder = SeoContextBuilder::for($url, $locale, $this->directionFor($locale))
             ->applyPayload($payload);
 
@@ -326,11 +332,11 @@ class MetaService
             $builder->alternate($alternate['hreflang'], $alternate['url']);
         }
 
-        foreach ($this->autoSchema() as $node) {
+        foreach ($this->autoSchema($pageTypes) as $node) {
             $builder->schema($node);
         }
 
-        foreach ($this->extraSchema as $node) {
+        foreach ($extraSchema as $node) {
             $builder->schema($node);
         }
 
@@ -381,11 +387,13 @@ class MetaService
      *
      * @return list<array<string,mixed>>
      */
-    private function autoSchema(): array
+    private function autoSchema(array $pageTypes = []): array
     {
         if (($this->config['auto_schema'] ?? false) !== true) {
             return [];
         }
+
+        $hasOrganization = array_intersect($pageTypes, self::ORGANIZATION_TYPES) !== [];
 
         $organization = $this->organizationOverride ?? (array) ($this->config['organization'] ?? []);
         $name = $organization['name'] ?? null;
@@ -398,17 +406,19 @@ class MetaService
         $base = rtrim($url, '/');
         $nodes = [];
 
-        $nodes[] = (new Organization($name, $url))
-            ->withId($base . '/#organization')
-            ->logo($organization['logo'] ?? null)
-            ->sameAs((array) ($organization['same_as'] ?? []))
-            ->telephone($organization['telephone'] ?? null)
-            ->email($organization['email'] ?? null)
-            ->toArray();
+        if (! $hasOrganization) {
+            $nodes[] = (new Organization($name, $url))
+                ->withId($base . '/#organization')
+                ->logo($organization['logo'] ?? null)
+                ->sameAs((array) ($organization['same_as'] ?? []))
+                ->telephone($organization['telephone'] ?? null)
+                ->email($organization['email'] ?? null)
+                ->toArray();
+        }
 
         $website = $this->websiteOverride ?? (array) ($this->config['website'] ?? []);
 
-        if (($website['enabled'] ?? false) === true) {
+        if (($website['enabled'] ?? false) === true && ! in_array('WebSite', $pageTypes, true)) {
             $site = (new WebSite($name, $url))
                 ->withId($base . '/#website')
                 ->publisherId($base . '/#organization');
@@ -418,6 +428,66 @@ class MetaService
             }
 
             $nodes[] = $site->toArray();
+        }
+
+        return $nodes;
+    }
+
+    /** Top-level types that stand for the site's own organization. */
+    private const ORGANIZATION_TYPES = [
+        'Organization', 'EducationalOrganization', 'CollegeOrUniversity', 'School', 'LocalBusiness',
+        'Corporation', 'NGO', 'OnlineBusiness', 'OnlineStore', 'Store', 'MedicalOrganization',
+        'NewsMediaOrganization', 'GovernmentOrganization', 'ProfessionalService',
+    ];
+
+    /**
+     * The @type values of top-level nodes only: a Course's nested `provider`
+     * Organization is not the site's Organization node.
+     *
+     * @param array<int,mixed> $nodes
+     *
+     * @return list<string>
+     */
+    private function topLevelTypes(array $nodes): array
+    {
+        $types = [];
+
+        foreach ($nodes as $node) {
+            foreach (is_array($node) ? (array) ($node['@type'] ?? []) : [] as $type) {
+                if (is_string($type)) {
+                    $types[] = $type;
+                }
+            }
+        }
+
+        return array_values(array_unique($types));
+    }
+
+    /**
+     * A hand-written Organization without an @id takes the one the automatic
+     * node would have had, so the publisher references other nodes carry still
+     * resolve.
+     *
+     * @param array<int,mixed> $nodes
+     * @param list<string>     $pageTypes
+     *
+     * @return array<int,mixed>
+     */
+    private function adoptOrganizationId(array $nodes, array $pageTypes): array
+    {
+        $url = ($this->organizationOverride ?? (array) ($this->config['organization'] ?? []))['url'] ?? null;
+
+        if (! is_string($url) || $url === '' || array_intersect($pageTypes, self::ORGANIZATION_TYPES) === []) {
+            return $nodes;
+        }
+
+        foreach ($nodes as $i => $node) {
+            if (is_array($node) && ! isset($node['@id'])
+                && array_intersect((array) ($node['@type'] ?? []), self::ORGANIZATION_TYPES) !== []) {
+                $nodes[$i]['@id'] = rtrim($url, '/') . '/#organization';
+
+                break;
+            }
         }
 
         return $nodes;

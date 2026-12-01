@@ -216,4 +216,46 @@ final class EntryMapperTest extends TestCase
         self::assertCount(1, $payload['schema']);
         self::assertSame('Article', $payload['schema'][0]['@type']);
     }
+
+    private const LEGACY = <<<'HTML'
+        <meta name="description" content="Legacy description">
+        <meta name="author" content="Pro Team">
+        <meta property="og:title" content="Legacy OG title">
+        <script type="application/ld+json">{"@context":"https://schema.org","@type":"Course","name":"Accounting","provider":{"@type":"Organization","name":"P"}}</script>
+        محاسبة, دورات, كورسات
+        HTML;
+
+    public function testLegacyMetaFillsGapsAndReplacesTheAutoNode(): void
+    {
+        $payload = $this->mapper->toPayload(['seo_title' => 'T', 'legacy_meta' => self::LEGACY], ['fallback_title' => 'T']);
+
+        self::assertSame('Legacy description', $payload['description']);
+        self::assertSame(['Course'], array_column($payload['schema'], '@type'), 'no Article beside the hand-written Course');
+        self::assertSame([['key' => 'author', 'content' => 'Pro Team', 'property' => false]], $payload['meta'],
+            'already-rendered keys are not printed twice and the loose keyword text is dropped');
+    }
+
+    public function testStructuredFieldsBeatLegacyMeta(): void
+    {
+        $payload = $this->mapper->toPayload([
+            'seo_title' => 'T',
+            'seo_description' => 'Structured',
+            'schema_json' => '{"@type":"FAQPage","mainEntity":[]}',
+            'legacy_meta' => self::LEGACY,
+        ], []);
+
+        self::assertSame('Structured', $payload['description']);
+        self::assertSame(['FAQPage'], array_column($payload['schema'], '@type'));
+    }
+
+    public function testLegacyRobotsAndPlainTextOnly(): void
+    {
+        $robots = $this->mapper->toPayload(['seo_title' => 'T', 'legacy_meta' => '<meta name="robots" content="NOINDEX, nofollow">'], []);
+        self::assertSame(['noindex', 'nofollow'], $robots['robots']);
+
+        $text = $this->mapper->toPayload(['seo_title' => 'T', 'legacy_meta' => 'just, some, keywords'], ['fallback_title' => 'T']);
+        self::assertArrayNotHasKey('meta', $text);
+        self::assertArrayNotHasKey('description', $text);
+        self::assertSame(['Article'], array_column($text['schema'], '@type'));
+    }
 }

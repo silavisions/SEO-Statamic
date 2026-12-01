@@ -152,6 +152,39 @@ final class FieldResolver
     }
 
     /**
+     * The project's hand-written meta markup for a locale (`meta_tags_ar`, then
+     * `meta_tags`), or null when the profile has no such field or it is empty.
+     */
+    public function legacyMeta(object $entry, ?string $locale = null): ?string
+    {
+        $handle = $this->map->legacyMetaHandle();
+
+        if ($handle === null) {
+            return null;
+        }
+
+        $suffix = $this->map->suffixFor($locale ?? $this->locale->current());
+
+        foreach (array_unique([$handle . $suffix, $handle]) as $candidate) {
+            $value = $this->reader->read($entry, $candidate);
+
+            if (is_array($value)) {
+                $value = $value['code'] ?? null; // a `code` field stored with its mode
+            }
+
+            if (is_string($value) || $value instanceof \Stringable) {
+                $value = trim((string) $value);
+
+                if ($value !== '') {
+                    return $value;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Whether a value counts as an answer.
      *
      * Whitespace, empty strings, empty arrays and false are all "not set". Only
