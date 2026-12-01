@@ -156,6 +156,11 @@ class ServiceProvider extends AddonServiceProvider
 
     public function bootAddon(): void
     {
+        // `seo { ... }` on entries in Statamic's GraphQL API, for headless front ends.
+        if ((bool) $this->app['config']->get('silaseo.graphql', true)) {
+            \SilaSeo\Statamic\GraphQL\SeoGraphQL::register();
+        }
+
         // Arabic slugs in the CP instead of transliterated ones (opt-in; Statamic 5+).
         if ((bool) $this->app['config']->get('silaseo.slugs.unicode', false)
             && class_exists(\Statamic\Http\Controllers\CP\SlugController::class)) {
