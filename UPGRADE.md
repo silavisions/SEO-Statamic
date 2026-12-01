@@ -18,8 +18,13 @@ site with `composer update`.
    `silaseo_settings()` and `silaseo_entry($page)` can be removed (they still work and still
    win, but are no longer needed). If you passed a schema type to `silaseo_entry()`, move it
    to `silaseo.statamic.schema_types`.
-5. `php artisan vendor:publish --provider="SilaSeo\Statamic\ServiceProvider" --force`
-6. `php artisan silaseo:doctor` and fix what it reports.
+5. Asset containers: replace the `alt` field in each `resources/blueprints/assets/*.yaml`
+   with `- import: 'silaseo::asset'` (adds the Decorative switch; the `alt` handle is the same),
+   and print alt text with `silaseo_img_attrs($image, $fallback)` / `{{ seo:img_attrs }}`.
+6. Move site-specific noindex rules (thank-you pages, checkout, a hidden language) out of
+   templates into `silaseo.indexing.noindex_paths` / `noindex_locales`.
+7. `php artisan vendor:publish --provider="SilaSeo\Statamic\ServiceProvider" --force`
+8. `php artisan silaseo:doctor` and fix what it reports.
 
 ## Behaviour changes
 
@@ -37,6 +42,15 @@ site with `composer update`.
 | IndexNow | Synchronous during the save; pinged drafts and noindex pages; `{key}.txt` captured any 8+ char text file | After the response; published, indexable pages only; key must contain a digit |
 | Migrations | Loaded on every site (`migrate` created `seo_*` tables) | Only with `silaseo.database.enabled` / `SILASEO_DATABASE=true` |
 | CP Redirects / 404 screens | Any CP user | `view`/`edit` permission on the `seo_settings` global |
+| Redirect match / enabled | Not editable; saving or importing dropped both | Grid columns, kept on save and import, CSV columns |
+| nofollow | Not available | `seo_nofollow` toggle (listable) |
+| Canonical on noindex pages | Printed | Omitted |
+| Forced noindex | Hand-written in each site's templates | `silaseo.indexing.noindex_paths` / `noindex_locales`; also kept out of sitemap and IndexNow |
+| `legacy_meta` (e.g. `meta_tags`) | Mapped but never read | Fills gaps; its JSON-LD replaces the auto node; loose text dropped |
+| Hand-written Organization / WebSite JSON-LD | Printed beside the automatic ones | The automatic node is skipped |
+| `seo_canonical` / `seo_schema_json` | Anything saved | Validated in the CP |
+| Same-URL bilingual sites | No strategy | `locale_strategy: session` |
+| Decorative images | — | `silaseo::asset` + `silaseo_alt()` / `{{ seo:alt }}` |
 
 ## Requirements
 

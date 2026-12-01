@@ -176,14 +176,57 @@ The bundled `seo` fieldset provides these handles:
 | `seo_title` | text | Overrides the `<title>` in search results. Falls back to the entry title. |
 | `seo_description` | textarea | The meta description (~155 chars). |
 | `seo_image` | assets (1) | Open Graph / Twitter share image. |
-| `seo_canonical` | text | Canonical URL. Blank self-references the page. |
-| `seo_noindex` | toggle | Hide the page from search engines. |
-| `seo_schema_type` | select | Structured-data type (Default / Article / Blog Posting). |
-| `seo_schema_json` | code | Raw JSON-LD override (object, array, or `@graph`). Replaces the auto node. |
+| `seo_canonical` | text | Canonical URL (full URL or `/path`, validated). Blank self-references the page. |
+| `seo_noindex` | toggle | Hide the page from search engines and the sitemap. Shown as a column in the entry list. |
+| `seo_nofollow` | toggle | Ask search engines not to follow the page's links. Shown as a column in the entry list. |
+| `seo_schema_type` | select | Structured-data type (Default / Article / Blog Posting / Blog). |
+| `seo_schema_json` | code | JSON-LD override (object, array, `@graph` or a pasted `<script>` block; validated on save). Replaces the auto node. |
 | `seo_report` | seo_report | The live [analysis panel](#the-seo-analysis-panel) (stores nothing). |
 
 Every field is localizable. If your project already stores these under different handles,
 map them instead of renaming content — see [field profiles](#field-profiles).
+
+A noindex page prints no canonical link. A page whose head already carries its own
+Organization or WebSite JSON-LD (top-level, not a Course's nested `provider`) does not get
+the automatic one as well.
+
+### Indexing policy
+
+A safety net under the per-entry toggle, for pages that must never be indexed whatever an
+editor does:
+
+```php
+// config/silaseo.php
+'indexing' => [
+    'noindex_paths'   => ['#^thank-?you#i', '#^checkout(/|$)#i'], // "noindex, nofollow", no sitemap, no IndexNow
+    'noindex_locales' => [],                                     // e.g. ['en']: "noindex, follow"
+],
+```
+
+Patterns match the decoded path without its leading slash, on entries and plain Laravel
+routes alike. They are applied last, so neither the entry nor the page can switch them off.
+
+### Image alt text and decorative images
+
+Add the switch to each asset container blueprint (in place of its `alt` field):
+
+```yaml
+# resources/blueprints/assets/assets.yaml
+fields:
+  - import: 'silaseo::asset'   # "Decorative image" toggle + "Alt text"
+```
+
+Then print alt text through the helper, which returns an empty alt for a decorative image
+and the fallback when the editor left alt blank:
+
+```blade
+<img src="{{ $image->url() }}" {!! silaseo_img_attrs($image, $title) !!}>   {{-- alt="…" or alt="" role="presentation" --}}
+<img src="{{ $image->url() }}" alt="{{ silaseo_alt($image, $title) }}">
+```
+
+```antlers
+<img src="{{ hero:url }}" {{ seo:img_attrs :image="hero" :fallback="title" }}>
+```
 
 ---
 
@@ -211,11 +254,16 @@ Under the **SEO** section in the Control Panel navigation:
 
 ### Redirects
 
-A grid of `from → to → status` rules stored in the `seo_settings` global.
+A grid of `from → to → status` rules stored in the `seo_settings` global, each with a
+**Match** (exact path, or the path and everything below it: `/old/a` → `/new/a`) and an
+**Enabled** switch.
 
-- **Import / export CSV** from the Redirects page.
-- Source paths match however they were spelled (leading slash, trailing slash, encoding).
-- A self-referential rule that would loop is ignored.
+- **Import / export CSV** (`from,to,status[,match,enabled]`) from the Redirects page. An
+  imported row without the last two columns keeps the stored rule's values.
+- Source paths match however they were spelled (leading/trailing slash, case, encoded Arabic);
+  the query string is kept; HEAD requests are redirected too.
+- Loops and chains are resolved safely; the CP, `/api`, `/livewire`, `sitemap.xml` and
+  `robots.txt` can never be redirected.
 
 ### 404 log
 
@@ -331,7 +379,16 @@ Three strategies replace the single-multisite assumption:
 - `multisite` — the default; one Statamic site per locale.
 - `prefix` — the locale is read from the request path (`/en/…`, `/ar/…`), never from
   Statamic's site config. Configure the locales under `statamic.locales`.
+- `session` — one site, the language switched per visitor on the **same URL** (the site's
+  middleware calls `app()->setLocale()`); values come from the locale's twin handles
+  (`seo_title_ar`). No hreflang is emitted, since every language shares one address. List
+  the locales under `statamic.locales` (`['ar' => [], 'en' => []]`, first is the default).
 - `singlesite` — a single-locale site.
+
+A profile's `legacy_meta` handle (e.g. `meta_tags`, with its `_ar` twin) is read for the
+hand-written markup older content carries. It only fills gaps: description, image and robots
+from its meta tags, its JSON-LD as the page's schema override, other meta tags printed once;
+loose text such as a pasted keyword list is dropped. A structured field always wins.
 
 ### Internal links
 
