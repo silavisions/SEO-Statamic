@@ -56,7 +56,8 @@ final class V6Driver implements StatamicGateway
                 // The clean content title for the schema headline/name. Read raw
                 // (not through the resolver, whose `title` key prefers seo_title)
                 // so a "%title% | Brand" SEO title never lands in structured data.
-                'content_title' => $this->raw($entry, 'title'),
+                // In the locale's twin (title_ar) when the profile has one.
+                'content_title' => $this->crumbName($entry, $resolver?->map()->suffixFor((string) $locale) ?? ''),
                 // Blog structural fields are read directly, not through the SEO
                 // resolver: they describe the post (hero image, dates, author,
                 // section) rather than an editor's SEO override. Any absent field

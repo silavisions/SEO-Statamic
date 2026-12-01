@@ -58,6 +58,8 @@ final class SessionLocaleTest extends HeadTestCase
         self::assertStringContainsString('<title>محاسبة', $html);
         self::assertStringContainsString('content="وصف عربي"', $html);
         self::assertStringNotContainsString('hreflang', $html, 'one URL for every language: no alternates');
+        self::assertStringContainsString('"headline":"محاسبة"', $html, 'the schema uses the Arabic title too');
+        self::assertStringNotContainsString('"headline":"Accounting"', $html);
     }
 
     public function test_english_visitors_get_the_bare_fields_and_an_empty_twin_falls_back(): void
