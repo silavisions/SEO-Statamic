@@ -87,6 +87,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Slugs
+    |--------------------------------------------------------------------------
+    | `unicode`: slugs generated in the CP from Arabic text keep their Arabic
+    | letters (دورة-محاسبة) instead of a Latin transliteration. Statamic 5+.
+    */
+    'slugs' => [
+        'unicode' => (bool) env('SILASEO_UNICODE_SLUGS', false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Indexing policy
     |--------------------------------------------------------------------------
     | The safety net under each entry's noindex toggle.

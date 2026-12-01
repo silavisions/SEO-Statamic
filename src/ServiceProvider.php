@@ -156,6 +156,15 @@ class ServiceProvider extends AddonServiceProvider
 
     public function bootAddon(): void
     {
+        // Arabic slugs in the CP instead of transliterated ones (opt-in; Statamic 5+).
+        if ((bool) $this->app['config']->get('silaseo.slugs.unicode', false)
+            && class_exists(\Statamic\Http\Controllers\CP\SlugController::class)) {
+            $this->app->bind(
+                \Statamic\Http\Controllers\CP\SlugController::class,
+                \SilaSeo\Statamic\Http\Controllers\Cp\UnicodeSlugController::class,
+            );
+        }
+
         $this->loadTranslationsFrom(__DIR__ . '/../resources/lang', 'silaseo');
         $this->loadViewsFrom(__DIR__ . '/../resources/views', 'silaseo');
 
