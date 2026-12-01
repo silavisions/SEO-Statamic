@@ -169,7 +169,12 @@ class ServiceProvider extends AddonServiceProvider
 
         // Moving a page in a structured collection changes its URL without saving it;
         // saving SEO Settings can add redirects that drop URLs from the sitemap.
-        Event::listen([\Statamic\Events\CollectionTreeSaved::class, \Statamic\Events\GlobalVariablesSaved::class], static function (): void {
+        Event::listen([
+            \Statamic\Events\CollectionTreeSaved::class,
+            \Statamic\Events\GlobalVariablesSaved::class,
+            \Statamic\Events\TermSaved::class,
+            \Statamic\Events\TermDeleted::class,
+        ], static function (): void {
             \SilaSeo\Statamic\Http\Controllers\SitemapController::flush();
         });
 

@@ -108,6 +108,15 @@ return [
     'sitemap' => [
         'enabled' => false,
         'sites' => [],
+        // true: /sitemap.xml becomes an index of one sitemap per site at
+        // /sitemaps/{site}.xml (one per language on a multisite).
+        'split' => false,
+        // Collections whose entries are listed; empty = every collection with a route.
+        'collections' => [],
+        // Taxonomies whose term pages are listed (only those with a term template).
+        'taxonomies' => [],
+        // Path regexes (no leading slash) left out although indexable, e.g. '#^checkout(/|$)#i'.
+        'exclude_paths' => [],
         // Built XML is cached per host; any entry save/delete or page-tree move
         // invalidates it. 0 disables the cache.
         'cache_minutes' => 60,

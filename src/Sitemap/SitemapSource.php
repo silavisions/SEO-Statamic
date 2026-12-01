@@ -11,6 +11,7 @@ use SilaSeo\Statamic\Http\Middleware\HandleRedirects;
 use SilaSeo\Statamic\Indexing\IndexingPolicy;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
+use Statamic\Facades\Term;
 use Throwable;
 
 /**
@@ -24,15 +25,21 @@ use Throwable;
  *    (empty = every site), so a single-language index lists only its own locale.
  *  - `silaseo.hreflang.enabled` gates the cross-locale <xhtml:link> alternates;
  *    a site that emits no page hreflang keeps them out of the sitemap too.
+ *  - `silaseo.sitemap.collections` limits entries to those collections (empty =
+ *    every collection with a route), `taxonomies` adds those taxonomies' term
+ *    pages, and `exclude_paths` drops URLs whose path matches a regex.
  */
 final class SitemapSource
 {
     private ?RedirectResolver $redirects = null;
 
     /**
+     * The sitemap's URLs, or only one site's when $site is given (its hreflang
+     * alternates still point at the other sites).
+     *
      * @return list<SitemapUrl>
      */
-    public function urls(): array
+    public function urls(?string $site = null): array
     {
         /** @var array<string,array<string,string>> $groups origin id => (hreflang => url) */
         $groups = [];
@@ -42,12 +49,14 @@ final class SitemapSource
         /** @var list<string> $allowedSites empty = every site */
         $allowedSites = array_values(array_filter((array) config('silaseo.sitemap.sites', [])));
 
-        foreach ($this->allEntries() as $entry) {
+        foreach ([...$this->allEntries(), ...$this->allTerms()] as $entry) {
             if (! $this->isIndexable($entry)) {
                 continue;
             }
 
-            if ($allowedSites !== [] && ! in_array($this->siteHandle($entry), $allowedSites, true)) {
+            $handle = $this->siteHandle($entry);
+
+            if ($allowedSites !== [] && ! in_array($handle, $allowedSites, true)) {
                 continue;
             }
 
@@ -61,6 +70,7 @@ final class SitemapSource
             $groups[$group][$this->hreflang($entry) ?? $group] = $url;
 
             $items[] = [
+                'site' => $handle,
                 'url' => $url,
                 'group' => $group,
                 'lastmod' => $this->lastmod($entry),
@@ -73,6 +83,10 @@ final class SitemapSource
         $emitAlternates = (bool) config('silaseo.hreflang.enabled', true);
 
         foreach ($items as $item) {
+            if ($site !== null && $item['site'] !== $site) {
+                continue;
+            }
+
             // A page with no other language has nothing to cross-link.
             $alternates = $groups[$item['group']] ?? [];
 
@@ -97,10 +111,56 @@ final class SitemapSource
     private function allEntries(): array
     {
         try {
-            return array_values(Entry::query()->where('published', true)->get()->all());
+            $query = Entry::query()->where('published', true);
+            $collections = array_values(array_filter((array) config('silaseo.sitemap.collections', []), 'is_string'));
+
+            if ($collections !== []) {
+                $query->whereIn('collection', $collections);
+            }
+
+            return array_values($query->get()->all());
         } catch (Throwable) {
             return [];
         }
+    }
+
+    /**
+     * Term pages of the taxonomies listed in `silaseo.sitemap.taxonomies`, one
+     * per site the taxonomy is in. Opt-in: a taxonomy without a term template
+     * has no pages to list.
+     *
+     * @return list<object>
+     */
+    private function allTerms(): array
+    {
+        $handles = array_values(array_filter((array) config('silaseo.sitemap.taxonomies', []), 'is_string'));
+
+        if ($handles === []) {
+            return [];
+        }
+
+        $localized = [];
+
+        try {
+            $seen = [];
+
+            foreach (Term::query()->whereIn('taxonomy', $handles)->get() as $term) {
+                $base = method_exists($term, 'term') ? $term->term() : $term;
+
+                if (isset($seen[$base->id()])) {
+                    continue;
+                }
+                $seen[$base->id()] = true;
+
+                foreach ($base->taxonomy()->sites() as $site) {
+                    $localized[] = $base->in($site);
+                }
+            }
+        } catch (Throwable) {
+            return $localized;
+        }
+
+        return array_values(array_filter($localized, 'is_object'));
     }
 
     private function groupId(object $entry): string
@@ -175,6 +235,11 @@ final class SitemapSource
 
             $url = $this->absoluteUrl($entry);
             if ($url !== null && $this->redirects()->redirects((string) parse_url($url, PHP_URL_PATH))) {
+                return false;
+            }
+
+            $excluded = array_values(array_filter((array) config('silaseo.sitemap.exclude_paths', []), 'is_string'));
+            if ($url !== null && $excluded !== [] && (new IndexingPolicy($excluded))->pathIsForced($url)) {
                 return false;
             }
 

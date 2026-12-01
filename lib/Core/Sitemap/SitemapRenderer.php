@@ -52,6 +52,24 @@ final class SitemapRenderer
     }
 
     /**
+     * A sitemap index pointing at other sitemaps.
+     *
+     * @param list<string> $sitemaps absolute URLs
+     */
+    public function renderIndex(array $sitemaps): string
+    {
+        $lines = [self::HEADER, '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'];
+
+        foreach (array_values(array_unique($sitemaps)) as $loc) {
+            $lines[] = '  <sitemap><loc>' . $this->escape($loc) . '</loc></sitemap>';
+        }
+
+        $lines[] = '</sitemapindex>';
+
+        return implode("\n", $lines) . "\n";
+    }
+
+    /**
      * Collapse repeated locations (keeping the first), so a source that emits the
      * same URL twice — e.g. unlinked localizations resolving to one path — never
      * produces duplicate <url> entries.

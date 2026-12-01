@@ -15,6 +15,9 @@ Route::get('robots.txt', RobotsController::class)->name('silaseo.robots');
 // site-scoped) sitemap.
 if ((bool) config('silaseo.sitemap.enabled', false)) {
     Route::get('sitemap.xml', SitemapController::class)->name('silaseo.sitemap');
+    Route::get('sitemaps/{site}.xml', [SitemapController::class, 'site'])
+        ->where('site', '[A-Za-z0-9_\-]+')
+        ->name('silaseo.sitemap.site');
 }
 
 // IndexNow key verification file. A key must contain a digit (generated keys
