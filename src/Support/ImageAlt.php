@@ -81,10 +81,15 @@ final class ImageAlt
     private static function read(mixed $asset, string $key): mixed
     {
         try {
-            if (is_array($asset)) {
+            if ($asset instanceof \Statamic\Contracts\Assets\Asset) {
+                $value = $asset->get($key);
+            } elseif (is_array($asset) || $asset instanceof \ArrayAccess) {
+                // Augmented arrays and Statamic Values (a replicator set, a global).
                 $value = $asset[$key] ?? null;
             } elseif (is_object($asset) && method_exists($asset, 'get')) {
                 $value = $asset->get($key);
+            } elseif (is_object($asset)) {
+                $value = $asset->{$key} ?? null;
             } else {
                 return null;
             }

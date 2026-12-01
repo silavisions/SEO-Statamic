@@ -157,6 +157,17 @@ final class EntryMapper
         // entry title; fallback_title and $title are last resorts.
         $name = $this->firstFilled($context['content_title'] ?? null, $context['fallback_title'] ?? null, $title) ?? $title;
 
+        if ($type === 'WebPage') {
+            // A plain page (home, about, contact): not an article with a headline.
+            return array_filter([
+                '@type' => 'WebPage',
+                'name' => $name,
+                'description' => $description,
+                'url' => $url,
+                'inLanguage' => $language,
+            ], static fn (mixed $v): bool => $v !== null && $v !== '');
+        }
+
         if ($type === 'Course') {
             // Google requires a description and a provider for Course rich results.
             return (new Course($name))

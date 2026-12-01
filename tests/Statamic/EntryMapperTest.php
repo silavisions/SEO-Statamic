@@ -259,6 +259,13 @@ final class EntryMapperTest extends TestCase
         self::assertSame(['Article'], array_column($text['schema'], '@type'));
     }
 
+    public function testWebPageNode(): void
+    {
+        $payload = $this->mapper->toPayload(['seo_title' => 'Home | Brand', 'seo_description' => 'D'], ['content_title' => 'Home', 'schema_type' => 'WebPage', 'url' => 'https://x/', 'in_language' => 'ar']);
+
+        self::assertSame(['@type' => 'WebPage', 'name' => 'Home', 'description' => 'D', 'url' => 'https://x/', 'inLanguage' => 'ar'], $payload['schema'][0]);
+    }
+
     public function testCourseNodeReferencesTheOrganizationAsProvider(): void
     {
         $payload = $this->mapper->toPayload(

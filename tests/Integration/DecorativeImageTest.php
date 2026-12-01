@@ -66,6 +66,8 @@ final class DecorativeImageTest extends IntegrationTestCase
         self::assertSame('Our team at the office', ImageAlt::text($this->asset('team.jpg')->toAugmentedArray()));
         self::assertSame('', ImageAlt::text([['decorative' => true, 'alt' => 'x']]));
         self::assertSame('fb', ImageAlt::text(null, 'fb'));
+        self::assertSame('', ImageAlt::text(new \ArrayObject(['decorative' => true, 'alt' => 'x'])));
+        self::assertSame('Prop alt', ImageAlt::text((object) ['alt' => 'Prop alt']));
     }
 
     public function test_antlers_tag(): void
