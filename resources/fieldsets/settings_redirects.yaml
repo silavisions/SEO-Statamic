@@ -1,0 +1,35 @@
+title: 'SEO Settings: Redirects'
+fields:
+  -
+    handle: redirects
+    field:
+      type: grid
+      display: Redirects
+      mode: table
+      localizable: false
+      add_row: 'Add redirect'
+      fields:
+        -
+          handle: from
+          field:
+            type: text
+            display: 'From (path)'
+            instructions: 'e.g. /old-page'
+        -
+          handle: to
+          field:
+            type: text
+            display: 'To (path or full URL)'
+            instructions: 'Leave empty only for 410 Gone.'
+        -
+          handle: status
+          field:
+            type: select
+            display: Status
+            default: '301'
+            options:
+              '301': '301 Permanent'
+              '302': '302 Temporary'
+              '307': '307 Temporary (keep method)'
+              '308': '308 Permanent (keep method)'
+              '410': '410 Gone'

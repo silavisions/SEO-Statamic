@@ -1,0 +1,39 @@
+title: 'SEO Settings: Organization'
+fields:
+  -
+    handle: org_name
+    field:
+      type: text
+      display: 'Organization name'
+      localizable: true
+      instructions: 'Used as the site name in titles and in the Organization structured data. Leave empty to skip the Organization schema.'
+  -
+    handle: org_url
+    field:
+      type: text
+      display: 'Organization URL'
+      instructions: 'Defaults to the site URL.'
+  -
+    handle: org_logo
+    field:
+      type: assets
+      max_files: 1
+      display: Logo
+      instructions: 'Upload the logo, or keep a full https:// URL from an older setup.'
+  -
+    handle: org_email
+    field:
+      type: text
+      input_type: email
+      display: 'Contact email'
+  -
+    handle: org_phone
+    field:
+      type: text
+      display: 'Contact phone'
+  -
+    handle: same_as
+    field:
+      type: list
+      display: 'Social profile URLs'
+      instructions: 'One URL per line (Facebook, X, Instagram, LinkedIn...).'

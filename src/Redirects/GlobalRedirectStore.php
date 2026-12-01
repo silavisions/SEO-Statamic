@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SilaSeo\Statamic\Redirects;
 
+use SilaSeo\Statamic\Settings\SettingsGlobal;
 use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Site;
 use Throwable;
@@ -105,13 +106,15 @@ final class GlobalRedirectStore
      */
     public function save(array $rows): void
     {
+        $set = GlobalSet::find(SettingsGlobal::HANDLE);
+
+        if ($set === null) {
+            // Without the global there is nowhere to persist; say so instead of
+            // pretending the save worked. `php artisan silaseo:install` creates it.
+            throw new \RuntimeException('The seo_settings global is missing. Run: php artisan silaseo:install');
+        }
+
         try {
-            $set = GlobalSet::find('seo_settings');
-
-            if ($set === null) {
-                return;
-            }
-
             $grid = array_map(static fn (array $row): array => [
                 'from' => $row['from'],
                 'to' => $row['to'],
@@ -141,13 +144,7 @@ final class GlobalRedirectStore
      */
     private function global(): array
     {
-        try {
-            $set = GlobalSet::find('seo_settings');
-
-            return $set ? (array) $set->inCurrentSite()->data()->all() : [];
-        } catch (Throwable) {
-            return [];
-        }
+        return SettingsGlobal::values();
     }
 
     private function normalize(string $path): string

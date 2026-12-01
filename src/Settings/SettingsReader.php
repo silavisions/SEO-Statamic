@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace SilaSeo\Statamic\Settings;
 
 use SilaSeo\Laravel\MetaService;
-use Statamic\Facades\GlobalSet;
-use Throwable;
 
 /**
  * Reads the `seo_settings` Statamic global (per current site) and applies it to
@@ -27,7 +25,7 @@ final class SettingsReader
         $defaults = array_filter([
             'site_name' => $this->string($data, 'org_name'),
             'title_pattern' => $this->string($data, 'title_pattern'),
-            'image' => $this->string($data, 'default_og_image'),
+            'image' => (string) SettingsGlobal::imageUrl('default_og_image'),
             'twitter_site' => $this->string($data, 'twitter_handle'),
         ], static fn (string $value): bool => $value !== '');
 
@@ -52,7 +50,7 @@ final class SettingsReader
         $seo->organization(array_filter([
             'name' => $name,
             'url' => $this->string($data, 'org_url') ?: rtrim((string) config('app.url'), '/'),
-            'logo' => $this->string($data, 'org_logo'),
+            'logo' => (string) SettingsGlobal::imageUrl('org_logo'),
             'email' => $this->string($data, 'org_email'),
             'telephone' => $this->string($data, 'org_phone'),
             'same_as' => $this->list($data, 'same_as'),
@@ -66,13 +64,7 @@ final class SettingsReader
      */
     private function data(): array
     {
-        try {
-            $set = GlobalSet::find('seo_settings');
-
-            return $set ? (array) $set->inCurrentSite()->data()->all() : [];
-        } catch (Throwable) {
-            return [];
-        }
+        return SettingsGlobal::values();
     }
 
     /**

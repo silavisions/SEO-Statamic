@@ -1,0 +1,29 @@
+title: 'SEO Settings: Defaults'
+fields:
+  -
+    handle: title_pattern
+    field:
+      type: text
+      display: 'Title pattern'
+      localizable: true
+      instructions: 'How page titles are built. Placeholders: %title%, %sep%, %sitename%. Example: %title% %sep% %sitename%'
+  -
+    handle: default_og_image
+    field:
+      type: assets
+      max_files: 1
+      display: 'Default social share image'
+      localizable: true
+      instructions: 'Used when a page has no image of its own. Recommended 1200x630.'
+  -
+    handle: twitter_handle
+    field:
+      type: text
+      display: 'X (Twitter) handle'
+      instructions: 'With the @, e.g. @brand.'
+  -
+    handle: search_url
+    field:
+      type: text
+      display: 'Site search URL'
+      instructions: 'Optional, for the search box in Google. Use {search_term_string} where the query goes, e.g. https://example.com/search?q={search_term_string}'

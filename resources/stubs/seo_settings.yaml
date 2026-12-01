@@ -1,0 +1,36 @@
+# Created by `php artisan silaseo:install`. Every field comes from the SilaSEO package
+# (the silaseo::settings_* fieldsets), so new settings arrive with `composer update`.
+# Add project-only fields in a section of their own below the imports.
+title: 'SEO Settings'
+tabs:
+  seo:
+    display: SEO
+    sections:
+      -
+        display: Organization
+        fields:
+          -
+            import: 'silaseo::settings_organization'
+      -
+        display: Defaults
+        fields:
+          -
+            import: 'silaseo::settings_defaults'
+      -
+        display: 'Site verification'
+        fields:
+          -
+            import: 'silaseo::settings_verification'
+  redirects:
+    display: 'Redirects & robots.txt'
+    sections:
+      -
+        display: Redirects
+        fields:
+          -
+            import: 'silaseo::settings_redirects'
+      -
+        display: robots.txt
+        fields:
+          -
+            import: 'silaseo::settings_robots'

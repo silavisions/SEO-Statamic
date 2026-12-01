@@ -16,6 +16,9 @@
         <testsuite name="statamic">
             <directory>tests/Statamic</directory>
         </testsuite>
+        <testsuite name="integration">
+            <directory>tests/Integration</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>

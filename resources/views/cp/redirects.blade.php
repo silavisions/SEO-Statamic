@@ -22,6 +22,12 @@
             <button type="submit" class="silaseo-btn-accent">{{ __('silaseo::messages.redirects_import') }}</button>
             <span class="silaseo-muted" style="font-size: 0.7rem;">{{ __('silaseo::messages.redirects_csv_format') }}</span>
         </form>
+        @if (session('success'))
+            <p class="text-sm mt-2" style="color: #15803d;">{{ session('success') }}</p>
+        @endif
+        @foreach ($errors->all() as $error)
+            <p class="text-sm mt-2" style="color: #b91c1c;">{{ $error }}</p>
+        @endforeach
     </div>
 
     @if (count($redirects))

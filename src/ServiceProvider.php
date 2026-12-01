@@ -36,6 +36,14 @@ class ServiceProvider extends AddonServiceProvider
     /**
      * @var list<class-string>
      */
+    protected $commands = [
+        Console\InstallCommand::class,
+        Console\DoctorCommand::class,
+    ];
+
+    /**
+     * @var list<class-string>
+     */
     protected $fieldtypes = [
         SeoReport::class,
     ];

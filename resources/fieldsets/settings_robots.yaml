@@ -1,0 +1,9 @@
+title: 'SEO Settings: robots.txt'
+fields:
+  -
+    handle: robots_txt
+    field:
+      type: textarea
+      display: robots.txt
+      localizable: false
+      instructions: 'Served at /robots.txt. Leave empty to allow everything. A static public/robots.txt file overrides this; run php artisan silaseo:doctor to check.'

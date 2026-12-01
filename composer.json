@@ -44,7 +44,8 @@
         "psr-4": {
             "SilaSeo\\Core\\Tests\\": "tests/Core/",
             "SilaSeo\\Laravel\\Tests\\": "tests/Laravel/",
-            "SilaSeo\\Statamic\\Tests\\": "tests/Statamic/"
+            "SilaSeo\\Statamic\\Tests\\": "tests/Statamic/",
+            "SilaSeo\\Integration\\Tests\\": "tests/Integration/"
         }
     },
     "extra": {

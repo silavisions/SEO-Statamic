@@ -1,0 +1,20 @@
+title: 'SEO Settings: Verification'
+fields:
+  -
+    handle: gsc_verification
+    field:
+      type: text
+      display: 'Google Search Console'
+      instructions: 'Only the content value of the google-site-verification meta tag.'
+  -
+    handle: bing_verification
+    field:
+      type: text
+      display: 'Bing Webmaster (msvalidate.01)'
+  -
+    handle: indexnow_key
+    field:
+      type: text
+      display: 'IndexNow key'
+      localizable: false
+      instructions: 'Leave empty to disable IndexNow pings.'

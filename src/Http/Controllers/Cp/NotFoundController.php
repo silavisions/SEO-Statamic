@@ -16,13 +16,19 @@ use Statamic\Http\Controllers\CP\CpController;
  */
 class NotFoundController extends CpController
 {
+    use AuthorizesSeoSettings;
+
     public function index(NotFoundLog $log): View
     {
+        $this->authorizeSeo('view');
+
         return view('silaseo::cp.notfound', ['entries' => $log->entries()]);
     }
 
     public function clear(NotFoundLog $log): RedirectResponse
     {
+        $this->authorizeSeo('edit');
+
         $log->clear();
 
         return back()->with('success', __('silaseo::messages.notfound_cleared'));
