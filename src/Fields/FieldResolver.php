@@ -145,10 +145,46 @@ final class FieldResolver
                 $url = null;
             }
 
-            return $url ?? (str_starts_with($value, '/') ? $value : null);
+            // The field may not augment to an asset (no such field on the
+            // blueprint any more, or a text field): its value is then the same
+            // bare path. Look it up in the asset containers instead.
+            if ($url === null || ! preg_match('#^(https?:)?//|^/#i', $url)) {
+                $url = self::assetInContainers($value) ?? (str_starts_with($value, '/') ? $value : null);
+            }
+
+            return $url;
         }
 
         return AssetUrl::from($value);
+    }
+
+    /**
+     * The URL of "path/in/container.jpg" (or "container::path") in whichever
+     * asset container holds it, or null.
+     */
+    private static function assetInContainers(string $path): ?string
+    {
+        if (! class_exists(\Statamic\Facades\AssetContainer::class)) {
+            return null;
+        }
+
+        try {
+            if (str_contains($path, '::')) {
+                return AssetUrl::from(\Statamic\Facades\Asset::find($path));
+            }
+
+            foreach (\Statamic\Facades\AssetContainer::all() as $container) {
+                $asset = $container->asset(ltrim($path, '/'));
+
+                if ($asset !== null) {
+                    return AssetUrl::from($asset);
+                }
+            }
+        } catch (\Throwable) {
+            // No usable container: no image rather than a broken one.
+        }
+
+        return null;
     }
 
     /**

@@ -43,7 +43,8 @@ final class EntryMapper
             'description' => $description,
             'image' => $image,
             'canonical' => $canonical,
-            'og_type' => 'article',
+            // Open Graph's "article" is for articles; a course, a page or a listing is a website.
+            'og_type' => in_array((string) ($context['schema_type'] ?? 'Article'), ['Article', 'BlogPosting', 'NewsArticle', 'TechArticle'], true) ? 'article' : 'website',
         ];
 
         $noindex = ! empty($fields['noindex']) || in_array('noindex', $legacy['robots'], true);
