@@ -22,6 +22,10 @@ final class SettingsRepository
      */
     public function all(): array
     {
+        if (! (bool) config('silaseo.database.enabled', false)) {
+            return [];
+        }
+
         return cache()->rememberForever(self::CACHE_KEY, function (): array {
             try {
                 if (! Schema::hasTable('seo_settings')) {

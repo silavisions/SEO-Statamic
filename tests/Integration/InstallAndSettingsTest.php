@@ -116,6 +116,16 @@ final class InstallAndSettingsTest extends IntegrationTestCase
         self::assertSame(['to' => '/b', 'status' => 302], (new GlobalRedirectStore())->find('/a'));
     }
 
+    public function test_a_statamic_site_gets_no_package_migrations_by_default(): void
+    {
+        $paths = array_map(static fn (string $p): string => str_replace('\', '/', $p), app('migrator')->paths());
+
+        foreach ($paths as $path) {
+            self::assertStringNotContainsString('silaseo/database/migrations', $path);
+        }
+        self::assertSame([], app(\SilaSeo\Laravel\Settings\SettingsRepository::class)->all());
+    }
+
     public function test_doctor_fails_on_a_bare_site_and_passes_the_global_check_after_install(): void
     {
         $this->artisan('silaseo:doctor')

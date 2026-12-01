@@ -5,6 +5,19 @@ declare(strict_types=1);
 return [
     /*
     |--------------------------------------------------------------------------
+    | Database layer (plain Laravel only)
+    |--------------------------------------------------------------------------
+    | The Eloquent integration -- settings, redirects and model SEO in seo_*
+    | tables -- is for Laravel apps without Statamic. Statamic sites keep all
+    | SEO in content (the seo_settings global and entry fields), so it is off by
+    | default and `php artisan migrate` creates nothing.
+    */
+    'database' => [
+        'enabled' => (bool) env('SILASEO_DATABASE', false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Default meta values (the root of the cascade)
     |--------------------------------------------------------------------------
     | Used whenever a page, model, or route does not provide its own value.

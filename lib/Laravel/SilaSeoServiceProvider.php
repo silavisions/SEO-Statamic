@@ -40,7 +40,13 @@ final class SilaSeoServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadViewsFrom(__DIR__ . '/../../resources/views', 'silaseo');
-        $this->loadMigrationsFrom(__DIR__ . '/../../database/migrations');
+        // The Eloquent layer (DB settings, DB redirects, model SEO) is for plain
+        // Laravel apps. Statamic sites keep everything in content, so `migrate`
+        // must not create unused seo_* tables there: opt in with
+        // silaseo.database.enabled (SILASEO_DATABASE=true).
+        if ((bool) config('silaseo.database.enabled', false)) {
+            $this->loadMigrationsFrom(__DIR__ . '/../../database/migrations');
+        }
 
         $this->registerBladeRendering();
         $this->registerMiddlewareAliases();

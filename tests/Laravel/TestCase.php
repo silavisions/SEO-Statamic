@@ -24,6 +24,8 @@ abstract class TestCase extends Orchestra
      */
     protected function defineEnvironment($app): void
     {
+        // These tests cover the Eloquent layer, which is opt-in.
+        $app['config']->set('silaseo.database.enabled', true);
         $app['config']->set('database.default', 'testing');
         $app['config']->set('database.connections.testing', [
             'driver' => 'sqlite',
