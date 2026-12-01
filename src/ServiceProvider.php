@@ -164,6 +164,13 @@ class ServiceProvider extends AddonServiceProvider
 
         Event::listen([EntrySaved::class, EntryDeleted::class], static function (): void {
             EntryLinkCorpus::flush();
+            \SilaSeo\Statamic\Http\Controllers\SitemapController::flush();
+        });
+
+        // Moving a page in a structured collection changes its URL without saving it;
+        // saving SEO Settings can add redirects that drop URLs from the sitemap.
+        Event::listen([\Statamic\Events\CollectionTreeSaved::class, \Statamic\Events\GlobalVariablesSaved::class], static function (): void {
+            \SilaSeo\Statamic\Http\Controllers\SitemapController::flush();
         });
 
         Event::listen([EntrySaved::class, EntryDeleted::class], SubmitEntryToIndexNow::class . '@handle');

@@ -76,6 +76,9 @@ return [
     'sitemap' => [
         'enabled' => false,
         'sites' => [],
+        // Built XML is cached per host; any entry save/delete or page-tree move
+        // invalidates it. 0 disables the cache.
+        'cache_minutes' => 60,
     ],
 
     /*

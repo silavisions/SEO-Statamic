@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace SilaSeo\Statamic\Sitemap;
 
+use SilaSeo\Core\Redirects\RedirectResolver;
 use SilaSeo\Core\Sitemap\SitemapUrl;
+use SilaSeo\Statamic\Fields\FieldResolver;
+use SilaSeo\Statamic\Http\Middleware\HandleRedirects;
 use Statamic\Facades\Entry;
+use Statamic\Facades\Site;
 use Throwable;
 
 /**
@@ -22,6 +26,8 @@ use Throwable;
  */
 final class SitemapSource
 {
+    private ?RedirectResolver $redirects = null;
+
     /**
      * @return list<SitemapUrl>
      */
@@ -51,7 +57,7 @@ final class SitemapSource
             }
 
             $group = $this->groupId($entry);
-            $groups[$group][$this->locale($entry) ?? $group] = $url;
+            $groups[$group][$this->hreflang($entry) ?? $group] = $url;
 
             $items[] = [
                 'url' => $url,
@@ -66,10 +72,13 @@ final class SitemapSource
         $emitAlternates = (bool) config('silaseo.hreflang.enabled', true);
 
         foreach ($items as $item) {
+            // A page with no other language has nothing to cross-link.
+            $alternates = $groups[$item['group']] ?? [];
+
             $urls[] = new SitemapUrl(
                 $item['url'],
                 $item['lastmod'],
-                $emitAlternates ? ($groups[$item['group']] ?? []) : [],
+                $emitAlternates && count($alternates) > 1 ? $alternates : [],
                 $item['images'],
             );
         }
@@ -139,13 +148,58 @@ final class SitemapSource
         }
     }
 
+    /**
+     * Only URLs a crawler should index: published and inside its publish window,
+     * not noindexed (through the site's field profile, not a hardcoded handle), not
+     * a Statamic redirect entry, not taken over by a CP redirect, and not pointing
+     * its canonical at another URL.
+     */
     private function isIndexable(object $entry): bool
     {
         try {
-            return ! (method_exists($entry, 'value') && (bool) $entry->value('seo_noindex'));
+            if (method_exists($entry, 'status') && $entry->status() !== 'published') {
+                return false;
+            }
+            if (method_exists($entry, 'isRedirect') && $entry->isRedirect()) {
+                return false;
+            }
+
+            $resolver = app(FieldResolver::class);
+            if ($resolver->bool($entry, 'robots')) {
+                return false;
+            }
+
+            $url = $this->absoluteUrl($entry);
+            if ($url !== null && $this->redirects()->redirects((string) parse_url($url, PHP_URL_PATH))) {
+                return false;
+            }
+
+            $canonical = $resolver->string($entry, 'canonical');
+            if ($canonical !== null && $url !== null && self::comparable($canonical, $url) !== self::comparable($url, $url)) {
+                return false;
+            }
         } catch (Throwable) {
-            return true;
+            // An entry that cannot be read is still a page; keep it.
         }
+
+        return true;
+    }
+
+    private function redirects(): RedirectResolver
+    {
+        return $this->redirects ??= HandleRedirects::resolver();
+    }
+
+    /**
+     * Same page despite http/https, www., host case, a trailing slash or
+     * percent-encoding; a relative canonical is read against the page's host.
+     */
+    private static function comparable(string $url, string $page): string
+    {
+        $host = parse_url($url, PHP_URL_HOST) ?? parse_url($page, PHP_URL_HOST);
+
+        return preg_replace('/^www\./', '', strtolower((string) $host))
+            . '/' . trim(mb_strtolower(rawurldecode((string) parse_url($url, PHP_URL_PATH))), '/');
     }
 
     private function absoluteUrl(object $entry): ?string
@@ -215,10 +269,23 @@ final class SitemapSource
         return null;
     }
 
-    private function locale(object $entry): ?string
+    /**
+     * The hreflang code for an entry's localization: the site's language
+     * ("ar", "en"), not its handle ("default", "english").
+     */
+    private function hreflang(object $entry): ?string
     {
         try {
-            return method_exists($entry, 'locale') ? $entry->locale() : null;
+            $handle = method_exists($entry, 'locale') ? $entry->locale() : null;
+            $site = is_string($handle) ? Site::get($handle) : null;
+
+            if ($site !== null) {
+                $lang = method_exists($site, 'lang') ? $site->lang() : null;
+
+                return is_string($lang) && $lang !== '' ? strtolower($lang) : strtolower(str_replace('_', '-', (string) $site->locale()));
+            }
+
+            return is_string($handle) ? $handle : null;
         } catch (Throwable) {
             return null;
         }
@@ -230,23 +297,13 @@ final class SitemapSource
     private function images(object $entry): array
     {
         try {
-            $value = $entry->augmentedValue('seo_image')->value();
+            // Through the profile, so a site whose image field is not `seo_image`
+            // still lists it.
+            $url = app(FieldResolver::class)->assetUrl($entry, 'image');
 
-            if (is_object($value) && method_exists($value, 'first')) {
-                $value = $value->first();
-            }
-
-            if (is_object($value) && method_exists($value, 'absoluteUrl')) {
-                return [$value->absoluteUrl()];
-            }
-
-            if (is_object($value) && method_exists($value, 'url')) {
-                return [$value->url()];
-            }
+            return $url !== null && preg_match('#^https?://#i', $url) ? [$url] : [];
         } catch (Throwable) {
-            // No image.
+            return [];
         }
-
-        return [];
     }
 }
