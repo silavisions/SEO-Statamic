@@ -15,3 +15,5 @@ fields:
       instructions: 'Describe what the image shows, as you would to someone who cannot see it. Left empty, the page or card title is used.'
       unless:
         decorative: true
+      # Keep the stored alt while Decorative hides the field, so switching back loses nothing.
+      always_save: true
