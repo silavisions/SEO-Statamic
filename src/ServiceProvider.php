@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SilaSeo\Statamic;
 
 use Illuminate\Support\Facades\Event;
+use SilaSeo\Laravel\MetaService;
 use SilaSeo\Statamic\Fields\EntryValueReader;
 use SilaSeo\Statamic\Fields\FieldMap;
 use SilaSeo\Statamic\Fields\FieldResolver;
@@ -144,6 +145,12 @@ class ServiceProvider extends AddonServiceProvider
         ));
         $this->app->singleton(EntryMapper::class);
         $this->app->scoped(EntrySeo::class);
+
+        // Before the head renders, apply the SEO Settings global and the entry being
+        // viewed, unless the page already did -- so a layout needs only @seoHead.
+        $this->app->afterResolving(MetaService::class, static function (MetaService $seo, $app): void {
+            $seo->preparing(static fn (MetaService $seo) => $app->make(CurrentPageSeo::class)->prepare($seo));
+        });
     }
 
     public function bootAddon(): void

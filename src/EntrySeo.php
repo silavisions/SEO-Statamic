@@ -14,6 +14,9 @@ use SilaSeo\Statamic\Gateway\StatamicGateway;
  */
 final class EntrySeo
 {
+    /** Marked on the MetaService once an entry was applied this request. */
+    public const MARK = 'statamic.entry';
+
     public function __construct(
         private readonly StatamicGateway $gateway,
         private readonly EntryMapper $mapper,
@@ -23,6 +26,8 @@ final class EntrySeo
 
     public function apply(object $entry, string $schemaType = 'Article'): void
     {
+        $this->seo->mark(self::MARK);
+
         $data = $this->gateway->extract($entry, $schemaType);
 
         $this->seo->for($this->mapper->toPayload($data['fields'], $data['context']));

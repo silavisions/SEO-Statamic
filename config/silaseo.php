@@ -178,6 +178,27 @@ return [
         */
         'locales' => [],
 
+        /*
+        |----------------------------------------------------------------------
+        | Statamic: automatic head
+        |----------------------------------------------------------------------
+        | Right before @seoHead / {{ seo }} renders, the package applies the SEO
+        | Settings global and the entry being viewed (Statamic's current page, or
+        | the entry at the requested URI for a Laravel route), unless the page
+        | already did so itself. A layout then needs nothing but the head tag.
+        */
+        'auto' => [
+            'settings' => true,
+            'entry' => true,
+        ],
+
+        /*
+        | Structured-data type per collection for the automatic entry node, when
+        | the entry's own "Schema type" field is left on Default.
+        |   'blogs' => 'BlogPosting', 'blog_categories' => 'Blog'
+        */
+        'schema_types' => [],
+
         'links' => [
             'ttl' => 600,
             'max_targets' => 1000,

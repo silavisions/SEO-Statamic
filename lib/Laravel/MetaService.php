@@ -58,6 +58,14 @@ class MetaService
 
     private ?SeoResult $rendered = null;
 
+    /** @var list<callable(self):void> */
+    private array $preparers = [];
+
+    private bool $prepared = false;
+
+    /** @var array<string,true> */
+    private array $marks = [];
+
     /**
      * @param array<string,mixed> $config The full `silaseo` config array.
      */
@@ -204,7 +212,60 @@ class MetaService
 
     public function render(): SeoResult
     {
+        $this->prepare();
+
         return $this->rendered ??= $this->renderer->render($this->resolveContext());
+    }
+
+    /**
+     * Register a callback run once, right before the head is first rendered.
+     * Integrations use it to fill in what the page did not set explicitly (the
+     * Statamic bridge resolves the current entry and the SEO Settings global), so
+     * a layout only needs to output the head.
+     *
+     * @param callable(self):void $callback
+     */
+    public function preparing(callable $callback): self
+    {
+        $this->preparers[] = $callback;
+
+        return $this;
+    }
+
+    /**
+     * True once a page source was set via {@see for()}.
+     */
+    public function hasSource(): bool
+    {
+        return $this->sourcePayload !== [];
+    }
+
+    /**
+     * Remember that something was applied this request (e.g. "settings"), so an
+     * automatic step does not apply it a second time.
+     */
+    public function mark(string $key): self
+    {
+        $this->marks[$key] = true;
+
+        return $this;
+    }
+
+    public function marked(string $key): bool
+    {
+        return isset($this->marks[$key]);
+    }
+
+    private function prepare(): void
+    {
+        if ($this->prepared) {
+            return;
+        }
+        $this->prepared = true;
+
+        foreach ($this->preparers as $preparer) {
+            $preparer($this);
+        }
     }
 
     public function head(): string
@@ -238,6 +299,8 @@ class MetaService
         $this->metaTags = [];
         $this->url = null;
         $this->locale = null;
+        $this->marks = [];
+        $this->prepared = false;
 
         return $this->invalidate();
     }

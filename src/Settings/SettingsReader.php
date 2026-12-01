@@ -14,8 +14,18 @@ use SilaSeo\Laravel\MetaService;
  */
 final class SettingsReader
 {
+    /** Marked on the MetaService once the settings were applied this request. */
+    public const MARK = 'statamic.settings';
+
     public function applyTo(MetaService $seo): void
     {
+        // Applied once per request: silaseo_settings() in a layout and the automatic
+        // step must not add the verification tags twice.
+        if ($seo->marked(self::MARK)) {
+            return;
+        }
+        $seo->mark(self::MARK);
+
         $data = $this->data();
 
         if ($data === []) {
