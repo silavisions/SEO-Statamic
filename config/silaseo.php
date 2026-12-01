@@ -201,9 +201,18 @@ return [
 
         /*
         |----------------------------------------------------------------------
-        | Statamic: URL-prefixed locales
+        | Statamic: locales of a single-site project
         |----------------------------------------------------------------------
-        | Only used by the `prefix` locale strategy. The locale is read from the
+        | Used by the `prefix` and `session` locale strategies; the first key is
+        | the default locale.
+        |
+        | `session`: the language is switched per visitor on the same URL (the
+        | site's middleware sets app()->setLocale() from the session). Values are
+        | read from the locale's twin handles (seo_title_ar); no hreflang is
+        | emitted, since every language shares one address. Only the keys matter:
+        |   'ar' => [], 'en' => []
+        |
+        | `prefix`: the language is a URL prefix. The locale is read from the
         | request path, never from Statamic's site config -- some projects mutate
         | that per request from the session, which config:cache then freezes.
         |

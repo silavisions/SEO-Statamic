@@ -7,6 +7,7 @@ namespace SilaSeo\Statamic\Fields;
 use SilaSeo\Statamic\Locale\LocaleStrategy;
 use SilaSeo\Statamic\Locale\MultisiteLocaleStrategy;
 use SilaSeo\Statamic\Locale\PrefixLocaleStrategy;
+use SilaSeo\Statamic\Locale\SessionLocaleStrategy;
 use SilaSeo\Statamic\Locale\SingleSiteLocaleStrategy;
 
 /**
@@ -43,6 +44,7 @@ final class ProfileFactory
                 ? new PrefixLocaleStrategy($locales, $reader)
                 : new SingleSiteLocaleStrategy($this->fallbackLocale()),
             'multisite' => new MultisiteLocaleStrategy(),
+            'session' => new SessionLocaleStrategy(array_map(strval(...), array_keys($locales))),
             default => new SingleSiteLocaleStrategy($this->fallbackLocale()),
         };
     }
