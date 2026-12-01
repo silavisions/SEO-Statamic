@@ -50,9 +50,27 @@ final class NotFoundLog
     {
     }
 
+    /**
+     * Under storage/app, which Laravel's own .gitignore already covers; v2 kept
+     * it in storage/silaseo, which showed up as an untracked folder in every
+     * site's repository. A log still at the old place is moved on first use.
+     */
     public function path(): string
     {
-        return $this->path ?? storage_path('silaseo/404_log.json');
+        if ($this->path !== null) {
+            return $this->path;
+        }
+
+        $path = storage_path('app/silaseo/404_log.json');
+        $legacy = storage_path('silaseo/404_log.json');
+
+        if (! is_file($path) && is_file($legacy)) {
+            @mkdir(dirname($path), 0775, true);
+            @rename($legacy, $path);
+            @rmdir(dirname($legacy));
+        }
+
+        return $path;
     }
 
     /**
