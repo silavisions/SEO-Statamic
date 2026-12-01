@@ -141,7 +141,8 @@ final class DoctorCommand extends Command
                 continue;
             }
             $source = (string) file_get_contents($path);
-            if (preg_match('/@seoHead|<x-seo-head|\{\{\s*seo(:head)?\s*\}\}/', $source)) {
+            // The directive, the component, the Antlers tag, or MetaService::headTag() called directly.
+            if (preg_match('/@seoHead|<x-seo-head|\{\{\s*seo(:head)?\s*\}\}|->headTag\(\)/', $source)) {
                 $uses++;
             } elseif (preg_match('/<head[\s>]/i', $source) && preg_match('/<title|rel=["\']canonical|name=["\']description/i', $source)) {
                 $ownHeads[] = ltrim(str_replace($views, '', $path), '\\/');
