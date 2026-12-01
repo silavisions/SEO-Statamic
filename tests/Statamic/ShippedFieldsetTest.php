@@ -85,6 +85,33 @@ final class ShippedFieldsetTest extends TestCase
         self::assertFalse($this->fields()['seo_report']['localizable'] ?? true);
     }
 
+    public function test_the_noindex_toggle_is_a_listing_column(): void
+    {
+        // Editors asked to see which pages are hidden straight from the entry list.
+        self::assertTrue($this->fields()['seo_noindex']['listable'] ?? false);
+    }
+
+    public function test_every_schema_type_the_mapper_builds_is_selectable(): void
+    {
+        $options = array_keys((array) ($this->fields()['seo_schema_type']['options'] ?? []));
+
+        foreach (['Article', 'BlogPosting', 'Blog'] as $type) {
+            self::assertContains($type, $options, "EntryMapper builds {$type} but editors cannot pick it.");
+        }
+    }
+
+    public function test_blueprints_can_import_the_fieldset_from_the_package(): void
+    {
+        // `import: silaseo::seo` resolves through AddonServiceProvider::bootFieldsets(),
+        // which namespaces resources/fieldsets under $fieldsetNamespace.
+        $default = (new \ReflectionClass(\SilaSeo\Statamic\ServiceProvider::class))
+            ->getProperty('fieldsetNamespace')
+            ->getDefaultValue();
+
+        self::assertSame('silaseo', $default);
+        self::assertFileExists(dirname(__DIR__, 2) . '/resources/fieldsets/seo.yaml');
+    }
+
     public function test_content_fields_are_localizable(): void
     {
         foreach (['seo_title', 'seo_description', 'seo_image', 'seo_canonical', 'seo_focus_keyword'] as $handle) {

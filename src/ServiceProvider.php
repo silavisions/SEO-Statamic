@@ -41,6 +41,16 @@ class ServiceProvider extends AddonServiceProvider
     ];
 
     /**
+     * Blueprints import the fieldset straight from the package as `silaseo::seo`
+     * (Statamic 4/5/6 register every addon's resources/fieldsets under this
+     * namespace), so a field added here reaches every site on `composer update`.
+     * Publishing a copy into a project (`--tag=silaseo-fieldset`) freezes it there.
+     *
+     * @var string
+     */
+    protected $fieldsetNamespace = 'silaseo';
+
+    /**
      * Assigned in {@see register()} rather than here: the committed bundle only
      * runs on Statamic 6, and AddonServiceProvider reads this property while
      * booting, which is after register().
