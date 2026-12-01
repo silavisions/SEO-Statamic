@@ -68,7 +68,15 @@ final class SilaSeoServiceProvider extends ServiceProvider
 
         Blade::directive(
             'seoHead',
-            static fn (): string => "<?php echo app('" . MetaService::class . "')->head(); ?>",
+            static fn (): string => "<?php echo app('" . MetaService::class . "')->headTag(); ?>",
+        );
+        Blade::directive(
+            'seoBodyStart',
+            static fn (): string => "<?php echo app('" . MetaService::class . "')->scripts('body_start'); ?>",
+        );
+        Blade::directive(
+            'seoBodyEnd',
+            static fn (): string => "<?php echo app('" . MetaService::class . "')->scripts('body_end'); ?>",
         );
     }
 

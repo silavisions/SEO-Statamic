@@ -24,7 +24,19 @@ class SeoTag extends Tags
 
     public function head(): string
     {
-        return app(MetaService::class)->head();
+        return app(MetaService::class)->headTag();
+    }
+
+    /** {{ seo:body_start }} right after <body>. */
+    public function bodyStart(): string
+    {
+        return app(MetaService::class)->scripts('body_start');
+    }
+
+    /** {{ seo:body_end }} right before </body>. */
+    public function bodyEnd(): string
+    {
+        return app(MetaService::class)->scripts('body_end');
     }
 
     /**

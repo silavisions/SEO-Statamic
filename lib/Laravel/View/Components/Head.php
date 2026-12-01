@@ -21,7 +21,7 @@ final class Head extends Component
     public function render(): View
     {
         return view('silaseo::components.head', [
-            'head' => $this->seo->head(),
+            'head' => $this->seo->headTag(),
         ]);
     }
 }

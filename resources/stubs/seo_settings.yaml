@@ -21,6 +21,14 @@ tabs:
         fields:
           -
             import: 'silaseo::settings_verification'
+  scripts:
+    display: Scripts
+    sections:
+      -
+        display: 'Tracking and custom code'
+        fields:
+          -
+            import: 'silaseo::settings_scripts'
   redirects:
     display: 'Redirects & robots.txt'
     sections:

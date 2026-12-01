@@ -1,0 +1,34 @@
+title: 'SEO Settings: Scripts'
+fields:
+  -
+    handle: first_head
+    field:
+      type: code
+      mode: htmlmixed
+      display: 'Start of <head>'
+      localizable: false
+      instructions: 'Printed first inside <head>: Google Tag Manager, consent tools.'
+  -
+    handle: last_head
+    field:
+      type: code
+      mode: htmlmixed
+      display: 'End of <head>'
+      localizable: false
+      instructions: 'Printed after the SEO tags: analytics, pixels, site-wide JSON-LD. A hand-written Organization or WebSite here replaces the automatic one.'
+  -
+    handle: first_body
+    field:
+      type: code
+      mode: htmlmixed
+      display: 'Start of <body>'
+      localizable: false
+      instructions: 'Printed right after <body>: the Google Tag Manager <noscript> block.'
+  -
+    handle: last_body
+    field:
+      type: code
+      mode: htmlmixed
+      display: 'End of <body>'
+      localizable: false
+      instructions: 'Printed right before </body>: chat widgets and other late scripts.'

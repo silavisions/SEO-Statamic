@@ -66,6 +66,12 @@ class MetaService
     /** @var array<string,true> */
     private array $marks = [];
 
+    /** Where custom code can be placed in the page. */
+    public const SCRIPT_POSITIONS = ['head_start', 'head_end', 'body_start', 'body_end'];
+
+    /** @var array<string,list<string>> position => HTML chunks */
+    private array $scripts = [];
+
     /**
      * @param array<string,mixed> $config The full `silaseo` config array.
      */
@@ -210,6 +216,42 @@ class MetaService
         return $this->invalidate();
     }
 
+    /**
+     * Add custom markup (tag managers, pixels, chat widgets) at one of
+     * {@see self::SCRIPT_POSITIONS}. JSON-LD inside it counts as the page's own
+     * schema: an Organization there replaces the automatic one.
+     */
+    public function script(string $position, string $html): self
+    {
+        if (in_array($position, self::SCRIPT_POSITIONS, true) && trim($html) !== '') {
+            $this->scripts[$position][] = $html;
+        }
+
+        return $this->invalidate();
+    }
+
+    /**
+     * The markup added at a position, after the page was prepared (so settings
+     * applied automatically are included).
+     */
+    public function scripts(string $position): string
+    {
+        $this->prepare();
+
+        return implode("\n", $this->scripts[$position] ?? []);
+    }
+
+    /**
+     * Everything that belongs in <head>: start scripts, the SEO tags, end scripts.
+     * This is what @seoHead, <x-seo-head/> and {{ seo }} print.
+     */
+    public function headTag(): string
+    {
+        $head = $this->head();
+
+        return implode("\n", array_filter([$this->scripts('head_start'), $head, $this->scripts('head_end')], static fn (string $p): bool => $p !== ''));
+    }
+
     public function render(): SeoResult
     {
         $this->prepare();
@@ -300,6 +342,7 @@ class MetaService
         $this->url = null;
         $this->locale = null;
         $this->marks = [];
+        $this->scripts = [];
         $this->prepared = false;
 
         return $this->invalidate();
@@ -321,7 +364,7 @@ class MetaService
 
         // Site-wide nodes the page already supplies itself (hand-written JSON-LD)
         // are not generated a second time.
-        $pageTypes = $this->topLevelTypes([...(array) ($payload['schema'] ?? []), ...$this->extraSchema]);
+        $pageTypes = $this->topLevelTypes([...(array) ($payload['schema'] ?? []), ...$this->extraSchema, ...$this->scriptSchema()]);
         $payload['schema'] = $this->adoptOrganizationId((array) ($payload['schema'] ?? []), $pageTypes);
         $extraSchema = $this->adoptOrganizationId($this->extraSchema, $pageTypes);
 
@@ -428,6 +471,40 @@ class MetaService
             }
 
             $nodes[] = $site->toArray();
+        }
+
+        return $nodes;
+    }
+
+    /**
+     * JSON-LD nodes inside the custom scripts, for de-duplication only (they are
+     * printed as written).
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function scriptSchema(): array
+    {
+        $nodes = [];
+        $html = implode("\n", array_merge(...array_values($this->scripts ?: [[]])));
+
+        if (! preg_match_all('#<script\b[^>]*application/ld\+json[^>]*>(.*?)</script\s*>#is', $html, $matches)) {
+            return [];
+        }
+
+        foreach ($matches[1] as $json) {
+            $decoded = json_decode(trim($json), true);
+
+            if (! is_array($decoded)) {
+                continue;
+            }
+
+            $decoded = $decoded['@graph'] ?? $decoded;
+
+            foreach (array_is_list($decoded) ? $decoded : [$decoded] as $node) {
+                if (is_array($node)) {
+                    $nodes[] = $node;
+                }
+            }
         }
 
         return $nodes;

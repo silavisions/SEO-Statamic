@@ -17,6 +17,14 @@ final class SettingsReader
     /** Marked on the MetaService once the settings were applied this request. */
     public const MARK = 'statamic.settings';
 
+    /** seo_settings handle => page position (the handles the fleet's script_seo globals used). */
+    public const SCRIPTS = [
+        'first_head' => 'head_start',
+        'last_head' => 'head_end',
+        'first_body' => 'body_start',
+        'last_body' => 'body_end',
+    ];
+
     public function applyTo(MetaService $seo): void
     {
         // Applied once per request: silaseo_settings() in a layout and the automatic
@@ -30,6 +38,10 @@ final class SettingsReader
 
         if ($data === []) {
             return;
+        }
+
+        foreach (self::SCRIPTS as $handle => $position) {
+            $seo->script($position, $this->code($data[$handle] ?? null));
         }
 
         $defaults = array_filter([
@@ -100,6 +112,25 @@ final class SettingsReader
     private function data(): array
     {
         return SettingsGlobal::values();
+    }
+
+    /**
+     * A code field's text. Content pasted through older fields was sometimes
+     * saved entity-encoded (&lt;script&gt;); that is decoded, real markup is not.
+     */
+    private function code(mixed $value): string
+    {
+        if (is_array($value)) {
+            $value = $value['code'] ?? '';
+        }
+
+        $value = is_string($value) || $value instanceof \Stringable ? trim((string) $value) : '';
+
+        if ($value !== '' && ! str_contains($value, '<') && str_contains($value, '&lt;')) {
+            $value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        }
+
+        return $value;
     }
 
     /**
