@@ -57,7 +57,7 @@ site with `composer update`.
 | nofollow | Not available | `seo_nofollow` toggle (listable) |
 | Canonical on noindex pages | Printed | Omitted |
 | Forced noindex | Hand-written in each site's templates | `silaseo.indexing.noindex_paths` / `noindex_locales`; also kept out of sitemap and IndexNow |
-| `legacy_meta` (e.g. `meta_tags`) | Mapped but never read | Fills gaps; its JSON-LD replaces the auto node; loose text dropped |
+| `legacy_meta` (e.g. `meta_tags`) | Mapped but never read | Fills gaps; its JSON-LD replaces the automatic node of the same kind; loose text dropped |
 | Hand-written Organization / WebSite JSON-LD | Printed beside the automatic ones | The automatic node is skipped |
 | `seo_canonical` / `seo_schema_json` | Anything saved | Validated in the CP |
 | Same-URL bilingual sites | No strategy | `locale_strategy: session` |
