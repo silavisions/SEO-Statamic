@@ -37,14 +37,20 @@
                     <tr>
                         <th class="silaseo-th">{{ __('silaseo::messages.redirects_from') }}</th>
                         <th class="silaseo-th">{{ __('silaseo::messages.redirects_to') }}</th>
+                        <th class="silaseo-th" style="width: 9rem;">{{ __('silaseo::messages.redirects_match') }}</th>
                         <th class="silaseo-th" style="width: 6rem; text-align: end;">{{ __('silaseo::messages.redirects_status') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($redirects as $row)
-                        <tr class="silaseo-row">
-                            <td style="word-break: break-all;">{{ $row['from'] }}</td>
+                        @php $disabled = array_key_exists('enabled', $row) && ! $row['enabled']; @endphp
+                        <tr class="silaseo-row" @if ($disabled) style="opacity: .5;" @endif>
+                            <td style="word-break: break-all;">
+                                {{ $row['from'] }}
+                                @if ($disabled)<span class="silaseo-muted"> ({{ __('silaseo::messages.redirects_disabled') }})</span>@endif
+                            </td>
                             <td class="silaseo-muted" style="word-break: break-all;">{{ $row['to'] ?: '—' }}</td>
+                            <td>{{ ($row['match'] ?? 'exact') === 'prefix' ? __('silaseo::messages.redirects_match_prefix') : __('silaseo::messages.redirects_match_exact') }}</td>
                             <td style="text-align: end; font-weight: 600;">{{ $row['status'] }}</td>
                         </tr>
                     @endforeach

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SilaSeo\Statamic\Redirects;
 
 /**
- * Pure CSV codec for redirect rules (`from,to,status`). Framework-agnostic and
+ * Pure CSV codec for redirect rules (`from,to,status[,match,enabled]`). Framework-agnostic and
  * unit-testable: import is tolerant (skips the header and malformed rows, fills
  * a default status) so a hand-edited file never throws.
  */
@@ -13,7 +13,7 @@ final class RedirectCsv
 {
     private const ALLOWED_STATUSES = [301, 302, 307, 308, 410];
 
-    private const HEADER = ['from', 'to', 'status'];
+    private const HEADER = ['from', 'to', 'status', 'match', 'enabled'];
 
     /**
      * @param list<array<string,mixed>> $rows
@@ -28,6 +28,8 @@ final class RedirectCsv
                 (string) ($row['from'] ?? ''),
                 (string) ($row['to'] ?? ''),
                 (string) ($row['status'] ?? 301),
+                ($row['match'] ?? 'exact') === 'prefix' ? 'prefix' : 'exact',
+                array_key_exists('enabled', $row) && ! $row['enabled'] ? '0' : '1',
             ], escape: '');
         }
 
@@ -39,7 +41,7 @@ final class RedirectCsv
     }
 
     /**
-     * @return list<array{from: string, to: string, status: int}>
+     * @return list<array{from: string, to: string, status: int, match?: string, enabled?: bool}>
      */
     public function import(string $content): array
     {
@@ -69,7 +71,18 @@ final class RedirectCsv
                 continue;
             }
 
-            $rows[] = ['from' => $from, 'to' => $to, 'status' => $status];
+            $row = ['from' => $from, 'to' => $to, 'status' => $status];
+
+            // Optional columns; absent or default values add nothing to the rule.
+            if (strtolower(trim((string) ($cells[3] ?? ''))) === 'prefix') {
+                $row['match'] = 'prefix';
+            }
+
+            if (in_array(strtolower(trim((string) ($cells[4] ?? ''))), ['0', 'false', 'no', 'off'], true)) {
+                $row['enabled'] = false;
+            }
+
+            $rows[] = $row;
         }
 
         return $rows;

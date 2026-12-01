@@ -8,6 +8,7 @@ fields:
       mode: table
       localizable: false
       add_row: 'Add redirect'
+      instructions: 'Applied as soon as you save. Protected paths (the CP, /api, /livewire, sitemap.xml, robots.txt) are never redirected and loops are ignored.'
       fields:
         -
           handle: from
@@ -33,3 +34,19 @@ fields:
               '307': '307 Temporary (keep method)'
               '308': '308 Permanent (keep method)'
               '410': '410 Gone'
+        -
+          handle: match
+          field:
+            type: select
+            display: Match
+            default: exact
+            instructions: 'Prefix also moves everything below the path: /old/a goes to /new/a.'
+            options:
+              exact: 'Exact path'
+              prefix: 'Path and everything below'
+        -
+          handle: enabled
+          field:
+            type: toggle
+            display: Enabled
+            default: true

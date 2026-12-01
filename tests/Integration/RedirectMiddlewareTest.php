@@ -34,6 +34,39 @@ final class RedirectMiddlewareTest extends HeadTestCase
         $this->call('HEAD', '/temp')->assertStatus(302);
     }
 
+    public function test_prefix_rules_and_disabled_rules_from_the_settings_grid(): void
+    {
+        $this->redirects([
+            ['from' => '/old-blog', 'to' => '/blog', 'status' => '301', 'match' => 'prefix'],
+            ['from' => '/paused', 'to' => '/elsewhere', 'status' => '301', 'enabled' => false],
+        ]);
+
+        $this->get('/old-blog/first-post')->assertStatus(301)->assertRedirect('http://localhost/blog/first-post');
+        $this->get('/old-blog')->assertStatus(301)->assertRedirect('http://localhost/blog');
+        self::assertNotSame(301, $this->get('/paused')->getStatusCode());
+    }
+
+    public function test_saving_and_importing_keep_match_and_enabled(): void
+    {
+        $store = new \SilaSeo\Statamic\Redirects\GlobalRedirectStore();
+        $store->save([
+            ['from' => '/a', 'to' => '/b', 'status' => 301, 'match' => 'prefix'],
+            ['from' => '/c', 'to' => '/d', 'status' => 302, 'enabled' => false],
+        ]);
+        Stache::clear();
+
+        // A plain from/to/status import of /a must not reset its match.
+        $store->merge([['from' => '/a', 'to' => '/b2', 'status' => 301]]);
+        Stache::clear();
+
+        $rows = collect((new \SilaSeo\Statamic\Redirects\GlobalRedirectStore())->all())->keyBy('from');
+        self::assertSame(['from' => '/a', 'to' => '/b2', 'status' => 301, 'match' => 'prefix'], $rows['/a']);
+        self::assertFalse($rows['/c']['enabled']);
+
+        $stored = GlobalSet::find('seo_settings')->inCurrentSite()->get('redirects');
+        self::assertArrayNotHasKey('enabled', $stored[0], 'defaults are not written to the content file');
+    }
+
     public function test_post_requests_and_the_control_panel_are_never_redirected(): void
     {
         $this->redirects([

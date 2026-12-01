@@ -24,9 +24,23 @@ final class RedirectCsvTest extends TestCase
         ]);
 
         $lines = array_values(array_filter(explode("\n", trim($out))));
-        self::assertSame('from,to,status', trim($lines[0]));
-        self::assertStringContainsString('/old,/new,301', $out);
-        self::assertStringContainsString('/gone,,410', $out);
+        self::assertSame('from,to,status,match,enabled', trim($lines[0]));
+        self::assertStringContainsString('/old,/new,301,exact,1', $out);
+        self::assertStringContainsString('/gone,,410,exact,1', $out);
+    }
+
+    public function testMatchAndEnabledColumns(): void
+    {
+        $rows = $this->csv->import("from,to,status,match,enabled\n/old,/new,301,PREFIX,1\n/off,/x,302,exact,0\n/plain,/p");
+
+        self::assertSame(['from' => '/old', 'to' => '/new', 'status' => 301, 'match' => 'prefix'], $rows[0]);
+        self::assertSame(['from' => '/off', 'to' => '/x', 'status' => 302, 'enabled' => false], $rows[1]);
+        self::assertSame(['from' => '/plain', 'to' => '/p', 'status' => 301], $rows[2]);
+
+        $out = $this->csv->export($rows);
+        self::assertStringContainsString('/old,/new,301,prefix,1', $out);
+        self::assertStringContainsString('/off,/x,302,exact,0', $out);
+        self::assertSame($rows, $this->csv->import($out));
     }
 
     public function testImportSkipsHeaderAndParsesRows(): void

@@ -96,7 +96,8 @@ final class GlobalRedirectStore
                 $added++;
             }
 
-            $byKey[$key] = $row;
+            // An import row without match/enabled keeps the stored rule's values.
+            $byKey[$key] = [...($byKey[$key] ?? []), ...$row];
         }
 
         $this->save(array_values($byKey));
@@ -105,7 +106,7 @@ final class GlobalRedirectStore
     }
 
     /**
-     * @param list<array{from: string, to: string, status: int}> $rows
+     * @param list<array{from: string, to: string, status: int, match?: string, enabled?: bool}> $rows
      */
     public function save(array $rows): void
     {
@@ -118,11 +119,15 @@ final class GlobalRedirectStore
         }
 
         try {
-            $grid = array_map(static fn (array $row): array => [
+            // match/enabled are written only when they differ from the defaults,
+            // so a plain rule stays a plain from/to/status row.
+            $grid = array_map(static fn (array $row): array => array_filter([
                 'from' => $row['from'],
                 'to' => $row['to'],
                 'status' => (string) $row['status'],
-            ], $rows);
+                'match' => ($row['match'] ?? 'exact') === 'prefix' ? 'prefix' : null,
+                'enabled' => array_key_exists('enabled', $row) && ! $row['enabled'] ? false : null,
+            ], static fn ($v): bool => $v !== null), $rows);
 
             $localized = $set->in(Site::default()->handle());
             $localized->set('redirects', $grid);
