@@ -6,44 +6,61 @@ namespace SilaSeo\Statamic\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use SilaSeo\Core\Support\RedirectTarget;
+use SilaSeo\Core\Redirects\RedirectResolver;
 use SilaSeo\Statamic\Redirects\GlobalRedirectStore;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Applies managed redirects (301/302/307/308) and gone (410) rules from the
- * SEO Settings global before the request reaches the front-end.
+ * Applies the redirects managed in SEO Settings (301/302/307/308, 410 Gone)
+ * before the request reaches the front-end. Matching, loop and safety rules live
+ * in {@see RedirectResolver}.
  */
 final class HandleRedirects
 {
-    private const REDIRECT_STATUSES = [301, 302, 307, 308];
-
     public function __construct(private readonly GlobalRedirectStore $store)
     {
     }
 
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->isMethod('GET')) {
-            $rule = $this->store->find($request->path());
-
-            if ($rule !== null) {
-                if ($rule['status'] === 410) {
-                    abort(410);
-                }
-
-                $to = (string) ($rule['to'] ?? '');
-
-                // A rule pointing at its own source would bounce the browser until
-                // it gives up. Fall through to the app instead of taking the URL down.
-                if (! RedirectTarget::pointsAtSelf($to, $request->path(), $request->getHost())) {
-                    $status = in_array($rule['status'], self::REDIRECT_STATUSES, true) ? $rule['status'] : 301;
-
-                    return redirect($to ?: '/', $status);
-                }
-            }
+        if (! in_array($request->getMethod(), ['GET', 'HEAD'], true)) {
+            return $next($request);
         }
 
-        return $next($request);
+        $result = self::resolver($request)->resolve($request->path(), $request->query());
+
+        if ($result === null) {
+            return $next($request);
+        }
+
+        if ($result['status'] === 410) {
+            abort(410);
+        }
+
+        $location = (string) $result['location'];
+        if (! preg_match('#^https?://#i', $location)) {
+            $location = rtrim(url('/'), '/') . $location;
+        }
+
+        return redirect()->to($location, $result['status']);
+    }
+
+    public static function resolver(?Request $request = null): RedirectResolver
+    {
+        $request ??= request();
+        $store = app(GlobalRedirectStore::class);
+
+        $hosts = array_filter([
+            $request->getHost(),
+            parse_url((string) config('app.url'), PHP_URL_HOST),
+        ], 'is_string');
+
+        $protected = [
+            (string) config('statamic.cp.route', 'cp'),
+            'api', 'livewire', '!', 'sitemap.xml', 'robots.txt',
+            ...(array) config('silaseo.redirects.protected', []),
+        ];
+
+        return new RedirectResolver($store->all(), array_values($hosts), $protected);
     }
 }

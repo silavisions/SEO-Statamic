@@ -60,11 +60,14 @@ final class GlobalRedirectStore
                 continue;
             }
 
-            $rows[] = [
+            $rows[] = array_filter([
                 'from' => $from,
                 'to' => is_string($row['to'] ?? null) ? trim($row['to']) : '',
                 'status' => (int) ($row['status'] ?? 301),
-            ];
+                // Optional per-rule settings, passed through to the resolver.
+                'match' => is_string($row['match'] ?? null) ? $row['match'] : null,
+                'enabled' => array_key_exists('enabled', $row) ? (bool) $row['enabled'] : null,
+            ], static fn ($v): bool => $v !== null);
         }
 
         return $rows;
