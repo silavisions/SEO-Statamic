@@ -87,6 +87,16 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Headless
+    |--------------------------------------------------------------------------
+    | Adds `seo { title description canonical robots image alternates json_ld
+    | head }` to every entry (and the site-wide nodes to the SEO Settings global)
+    | in Statamic's GraphQL API. Inert while Statamic's GraphQL is off.
+    */
+    'graphql' => true,
+
+    /*
+    |--------------------------------------------------------------------------
     | Slugs
     |--------------------------------------------------------------------------
     | `unicode`: slugs generated in the CP from Arabic text keep their Arabic

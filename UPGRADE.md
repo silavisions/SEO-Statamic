@@ -23,8 +23,19 @@ site with `composer update`.
    and print alt text with `silaseo_img_attrs($image, $fallback)` / `{{ seo:img_attrs }}`.
 6. Move site-specific noindex rules (thank-you pages, checkout, a hidden language) out of
    templates into `silaseo.indexing.noindex_paths` / `noindex_locales`.
-7. `php artisan vendor:publish --provider="SilaSeo\Statamic\ServiceProvider" --force`
-8. `php artisan silaseo:doctor` and fix what it reports.
+7. Copy the site's `script_seo` global (first_head / last_head / first_body / last_body) into
+   SEO Settings > Scripts, delete the hand-written output from the layout, and add
+   `@seoBodyStart` / `@seoBodyEnd` (or `{{ seo:body_start }}` / `{{ seo:body_end }}`).
+8. `php artisan silaseo:import-redirects --global=redirect ...` (add `--dry-run` first), then
+   remove the site's own redirect routes/middleware and its `redirect` global.
+9. Sitemap: remove pecotamic/sitemap or the site's own controller and set
+   `silaseo.sitemap` (`enabled`, `split`, `taxonomies`, `exclude_paths`); add redirects from
+   any old per-language sitemap URLs to `/sitemaps/{site}.xml`.
+10. Remove site code the package now covers: a LocaleStrategy decorator (use
+    `silaseo.hreflang`), a UnicodeSlugController (use `silaseo.slugs.unicode`), GraphQL SEO
+    fields (use `seo { ... }`), hand-written BreadcrumbList.
+11. `php artisan vendor:publish --provider="SilaSeo\Statamic\ServiceProvider" --force`
+12. `php artisan silaseo:doctor` and fix what it reports.
 
 ## Behaviour changes
 
@@ -51,6 +62,13 @@ site with `composer update`.
 | `seo_canonical` / `seo_schema_json` | Anything saved | Validated in the CP |
 | Same-URL bilingual sites | No strategy | `locale_strategy: session` |
 | Decorative images | — | `silaseo::asset` + `silaseo_alt()` / `{{ seo:alt }}` |
+| Head / body scripts | Each site's own `script_seo` global printed by hand | Scripts tab in SEO Settings, printed by `@seoHead` / `@seoBodyStart` / `@seoBodyEnd` |
+| Sitemap | One urlset, entries only | Optional per-site index, taxonomy terms, collection and path filters |
+| BreadcrumbList | — | Automatic on every entry |
+| hreflang | Locale codes, untranslated localizations and /home aliases advertised | Options for codes and x-default; untranslated pages and /home aliases fixed |
+| Renamed / moved pages | Old URL 404s | 301 added automatically |
+| Analysis panel | Read seo_* handles whatever the profile | Reads through the profile; meta fields kept out of the body text |
+| Headless | — | `seo` field in Statamic GraphQL |
 
 ## Requirements
 

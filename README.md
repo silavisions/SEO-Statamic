@@ -122,6 +122,10 @@ file the Control Panel wrote.
 
 ### 2. Put the head tag in your layout
 
+`@seoHead` / `{{ seo }}` in `<head>`, and for the Scripts tab of SEO Settings (tag managers,
+pixels, chat widgets) `@seoBodyStart` / `{{ seo:body_start }}` right after `<body>` and
+`@seoBodyEnd` / `{{ seo:body_end }}` before `</body>`.
+
 That is the only thing a layout needs. Right before it renders, the package applies the
 SEO Settings global and the entry being viewed (Statamic's current page, or the entry at
 the requested URI for a Laravel route).
@@ -265,6 +269,25 @@ A grid of `from → to → status` rules stored in the `seo_settings` global, ea
 - Loops and chains are resolved safely; the CP, `/api`, `/livewire`, `sitemap.xml` and
   `robots.txt` can never be redirected.
 
+### Redirects added for you
+
+When a published page's URL changes (slug renamed, moved in the page tree, or the page a
+collection is mounted on renamed), a 301 from every old URL -- the page, its child pages and
+the mounted entries -- is added to the grid. Rules that pointed at an old URL follow the page,
+and a rule redirecting away from the new URL is removed. Off with
+`silaseo.redirects.on_uri_change`.
+
+### Importing a site's old redirects
+
+```bash
+php artisan silaseo:import-redirects --global=redirect --gone=redirect_to_410.url \
+    --config=seo_legacy_slugs --csv=storage/redirects.csv --dry-run
+```
+
+`--global` reads a replicator/grid of `old_url`/`new_url` (or `from`/`to`) rows with optional
+`redirect_type`, `match` and `enabled`; rules merge by `from`, so re-running is safe. Disabled
+rows stay disabled unless `--enable-disabled`.
+
 ### 404 log
 
 A flat-file log of requested URLs that returned 404, sorted by hit count. View it, then
@@ -291,7 +314,15 @@ another sitemap package):
 
 ```php
 // config/silaseo.php
-'sitemap' => ['enabled' => true, 'sites' => [], 'cache_minutes' => 60],
+'sitemap' => [
+    'enabled' => true,
+    'split' => true,          // /sitemap.xml = index of /sitemaps/{site}.xml (one per language)
+    'sites' => [],            // limit to these site handles
+    'collections' => [],      // limit to these collections (empty = all with a route)
+    'taxonomies' => ['tags'], // add these taxonomies' term pages
+    'exclude_paths' => ['#^checkout(/|$)#i'],
+    'cache_minutes' => 60,
+],
 ```
 
 It lists only indexable URLs: published and inside their publish window, not noindexed, not
@@ -301,6 +332,32 @@ field. The XML is cached per host and rebuilt after any entry save, page-tree mo
 Settings save. Remove a static `public/sitemap.xml` (the doctor warns about it).
 
 ---
+
+### Breadcrumbs
+
+Every entry gets a `BreadcrumbList`: home, then its parents in a structured collection (or the
+page its collection is mounted on), then the page. A page whose own JSON-LD has one keeps it.
+Off with `silaseo.statamic.breadcrumbs`.
+
+### Headless (GraphQL)
+
+With Statamic's GraphQL API on, every entry has a `seo` field built exactly like a rendered
+page's head:
+
+```graphql
+entry(uri: "/about", site: "ar") {
+  seo { title description canonical robots image alternates { hreflang href } json_ld head }
+}
+globalSet(handle: "seo_settings", site: "ar") { ... on GlobalSet_SeoSettings { seo { json_ld } } }
+```
+
+Print `json_ld` verbatim inside `<script type="application/ld+json">`; `canonical` is null on
+noindex pages. The global's `seo` holds only the site-wide nodes, for routes with no entry.
+
+### Arabic slugs
+
+`silaseo.slugs.unicode` (Statamic 5+) keeps Arabic letters in slugs generated in the CP
+(`دورة-محاسبة`) instead of transliterating them.
 
 ## Configuration
 
@@ -379,6 +436,11 @@ Three strategies replace the single-multisite assumption:
 - `multisite` — the default; one Statamic site per locale.
 - `prefix` — the locale is read from the request path (`/en/…`, `/ar/…`), never from
   Statamic's site config. Configure the locales under `statamic.locales`.
+hreflang options (`silaseo.hreflang`): `codes` = `locale` (en-US) or `language` (en), and
+`x_default` = the site handle whose URL is x-default. On multisite, a localization that was
+never translated (no title of its own) is not advertised, and the `home` page points at the
+site root.
+
 - `session` — one site, the language switched per visitor on the **same URL** (the site's
   middleware calls `app()->setLocale()`); values come from the locale's twin handles
   (`seo_title_ar`). No hreflang is emitted, since every language shares one address. List
