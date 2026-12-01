@@ -42,8 +42,19 @@ fields:
       type: toggle
       display: 'Hide from search engines (noindex)'
       localizable: true
+      instructions: 'Keeps the page out of Google and out of sitemap.xml. Use for thank-you, login and internal pages.'
       # Shown as a column in the CP entry listing, so editors see at a glance which pages are hidden.
       listable: true
+      width: 50
+  -
+    handle: seo_nofollow
+    field:
+      type: toggle
+      display: 'Do not follow links (nofollow)'
+      localizable: true
+      instructions: 'Tells search engines not to follow the links on this page.'
+      listable: true
+      width: 50
   -
     handle: seo_schema_type
     field:

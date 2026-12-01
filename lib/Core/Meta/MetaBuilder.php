@@ -45,7 +45,11 @@ final class MetaBuilder
             $tags[] = MetaTag::name('description', $context->description);
         }
 
-        $tags[] = MetaTag::link('canonical', $context->effectiveCanonical());
+        // A noindex page has no canonical version to point at: a canonical there
+        // sends the opposite signal to the robots tag.
+        if (! in_array('noindex', $context->robots, true)) {
+            $tags[] = MetaTag::link('canonical', $context->effectiveCanonical());
+        }
 
         if ($context->robots !== []) {
             $tags[] = MetaTag::name('robots', implode(', ', $context->robots));

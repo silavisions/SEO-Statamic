@@ -61,6 +61,19 @@ final class MetaBuilderTest extends TestCase
         self::assertStringContainsString('<meta name="robots" content="noindex, follow">', $html);
     }
 
+    public function testNoindexPageHasNoCanonical(): void
+    {
+        $noindex = $this->render(
+            SeoContextBuilder::for('https://example.com/thanks', 'en')->robots(['noindex', 'nofollow'])->build(),
+        );
+        $nofollow = $this->render(
+            SeoContextBuilder::for('https://example.com/links', 'en')->robots(['nofollow'])->build(),
+        );
+
+        self::assertStringNotContainsString('rel="canonical"', $noindex);
+        self::assertStringContainsString('<link rel="canonical" href="https://example.com/links">', $nofollow);
+    }
+
     public function testEmitsOpenGraphAndTwitterTags(): void
     {
         $html = $this->render(

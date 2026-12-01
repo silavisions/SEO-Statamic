@@ -22,7 +22,7 @@ final class EntryMapper
     }
 
     /**
-     * @param array<string,mixed> $fields  seo_title, seo_description, seo_image(url), seo_canonical, noindex(bool), schema_json(raw JSON-LD string)
+     * @param array<string,mixed> $fields  seo_title, seo_description, seo_image(url), seo_canonical, noindex(bool), nofollow(bool), schema_json(raw JSON-LD string)
      * @param array<string,mixed> $context fallback_title, fallback_image, url, locale, schema_type, publisher_id, date_published, date_modified, author, author_url, article_section
      *
      * @return array<string,mixed>
@@ -42,8 +42,13 @@ final class EntryMapper
             'og_type' => 'article',
         ];
 
-        if (! empty($fields['noindex'])) {
-            $payload['robots'] = ['noindex', 'follow'];
+        $noindex = ! empty($fields['noindex']);
+        $nofollow = ! empty($fields['nofollow']);
+
+        if ($noindex) {
+            $payload['robots'] = ['noindex', $nofollow ? 'nofollow' : 'follow'];
+        } elseif ($nofollow) {
+            $payload['robots'] = ['nofollow'];
         }
 
         $schema = $this->buildSchemaGraph($fields, $context, $title, $description, $image);

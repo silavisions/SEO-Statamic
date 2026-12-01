@@ -45,6 +45,9 @@ final class V6Driver implements StatamicGateway
                 'noindex' => $resolver !== null
                     ? $resolver->bool($entry, 'robots', $locale)
                     : (bool) $this->raw($entry, 'seo_noindex'),
+                'nofollow' => $resolver !== null
+                    ? $resolver->bool($entry, 'nofollow', $locale)
+                    : (bool) $this->raw($entry, 'seo_nofollow'),
                 'schema_json' => $resolver?->string($entry, 'schema_json', $locale) ?? $this->raw($entry, 'seo_schema_json'),
             ],
             'context' => [

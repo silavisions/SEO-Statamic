@@ -130,6 +130,16 @@ final class EntryMapperTest extends TestCase
         self::assertSame(['noindex', 'follow'], $payload['robots']);
     }
 
+    public function testNofollowAloneAndWithNoindex(): void
+    {
+        self::assertSame(['nofollow'], $this->mapper->toPayload(['seo_title' => 'T', 'nofollow' => true], [])['robots']);
+        self::assertSame(
+            ['noindex', 'nofollow'],
+            $this->mapper->toPayload(['seo_title' => 'T', 'noindex' => true, 'nofollow' => true], [])['robots'],
+        );
+        self::assertArrayNotHasKey('robots', $this->mapper->toPayload(['seo_title' => 'T'], []));
+    }
+
     public function testDropsEmptyCanonicalAndDescription(): void
     {
         $payload = $this->mapper->toPayload(

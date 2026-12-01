@@ -30,6 +30,7 @@ final class FieldMap
         'image',
         'canonical',
         'robots',
+        'nofollow',
         'focus_keyword',
         'content',
         'schema_type',
