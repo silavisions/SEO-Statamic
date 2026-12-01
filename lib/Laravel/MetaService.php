@@ -451,6 +451,7 @@ class MetaService
 
         if (! $hasOrganization) {
             $nodes[] = (new Organization($name, $url))
+                ->ofType(is_string($organization['type'] ?? null) ? $organization['type'] : null)
                 ->withId($base . '/#organization')
                 ->logo($organization['logo'] ?? null)
                 ->sameAs((array) ($organization['same_as'] ?? []))
@@ -511,11 +512,7 @@ class MetaService
     }
 
     /** Top-level types that stand for the site's own organization. */
-    private const ORGANIZATION_TYPES = [
-        'Organization', 'EducationalOrganization', 'CollegeOrUniversity', 'School', 'LocalBusiness',
-        'Corporation', 'NGO', 'OnlineBusiness', 'OnlineStore', 'Store', 'MedicalOrganization',
-        'NewsMediaOrganization', 'GovernmentOrganization', 'ProfessionalService',
-    ];
+    private const ORGANIZATION_TYPES = Organization::TYPES;
 
     /**
      * The @type values of top-level nodes only: a Course's nested `provider`

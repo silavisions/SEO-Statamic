@@ -9,6 +9,15 @@ namespace SilaSeo\Core\Schema\Types;
  */
 class Organization extends AbstractSchemaType
 {
+    /** schema.org types that may stand for the site's organization. */
+    public const TYPES = [
+        'Organization', 'EducationalOrganization', 'CollegeOrUniversity', 'School', 'LocalBusiness',
+        'Corporation', 'NGO', 'OnlineBusiness', 'OnlineStore', 'Store', 'MedicalOrganization',
+        'NewsMediaOrganization', 'GovernmentOrganization', 'ProfessionalService',
+    ];
+
+    private string $schemaType = 'Organization';
+
     public function __construct(string $name, string $url)
     {
         $this->set('name', $name)->set('url', $url);
@@ -16,7 +25,20 @@ class Organization extends AbstractSchemaType
 
     public function type(): string
     {
-        return 'Organization';
+        return $this->schemaType;
+    }
+
+    /**
+     * A more specific organization type (EducationalOrganization, LocalBusiness...).
+     * Anything not in {@see self::TYPES} is ignored.
+     */
+    public function ofType(?string $type): static
+    {
+        if (is_string($type) && in_array($type, self::TYPES, true)) {
+            $this->schemaType = $type;
+        }
+
+        return $this;
     }
 
     public function logo(?string $url): static

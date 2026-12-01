@@ -258,4 +258,22 @@ final class EntryMapperTest extends TestCase
         self::assertArrayNotHasKey('description', $text);
         self::assertSame(['Article'], array_column($text['schema'], '@type'));
     }
+
+    public function testCourseNodeReferencesTheOrganizationAsProvider(): void
+    {
+        $payload = $this->mapper->toPayload(
+            ['seo_title' => 'Accounting | Brand', 'seo_description' => 'Learn accounting', 'seo_image' => 'https://x/c.jpg'],
+            ['content_title' => 'Accounting', 'schema_type' => 'Course', 'url' => 'https://x/accounting', 'in_language' => 'ar', 'publisher_id' => 'https://x/#organization'],
+        );
+
+        self::assertSame([
+            '@type' => 'Course',
+            'name' => 'Accounting',
+            'description' => 'Learn accounting',
+            'url' => 'https://x/accounting',
+            'image' => 'https://x/c.jpg',
+            'inLanguage' => 'ar',
+            'provider' => ['@id' => 'https://x/#organization'],
+        ], $payload['schema'][0]);
+    }
 }

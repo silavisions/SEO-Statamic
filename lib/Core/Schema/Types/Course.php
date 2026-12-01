@@ -24,6 +24,24 @@ final class Course extends AbstractSchemaType
         return $this->set('description', $description);
     }
 
+    /**
+     * The provider as a reference to the site's Organization node.
+     */
+    public function providerId(?string $id): static
+    {
+        return $id === null || $id === '' ? $this : $this->set('provider', ['@id' => $id]);
+    }
+
+    public function url(?string $url): static
+    {
+        return $this->set('url', $url);
+    }
+
+    public function image(?string $url): static
+    {
+        return $this->set('image', $url);
+    }
+
     public function provider(?string $name, ?string $url = null): static
     {
         if ($name === null || $name === '') {

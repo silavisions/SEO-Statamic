@@ -8,6 +8,23 @@ fields:
       localizable: true
       instructions: 'Used as the site name in titles and in the Organization structured data. Leave empty to skip the Organization schema.'
   -
+    handle: org_type
+    field:
+      type: select
+      display: 'Organization type'
+      default: Organization
+      instructions: 'The most specific schema.org type that fits: an institute or academy is EducationalOrganization.'
+      options:
+        Organization: Organization
+        EducationalOrganization: 'Educational organization (institute, academy, training centre)'
+        CollegeOrUniversity: 'College or university'
+        School: School
+        LocalBusiness: 'Local business'
+        ProfessionalService: 'Professional service (agency, consultancy)'
+        Corporation: Corporation
+        OnlineStore: 'Online store'
+        NGO: NGO
+  -
     handle: org_url
     field:
       type: text

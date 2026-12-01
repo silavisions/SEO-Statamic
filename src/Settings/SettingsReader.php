@@ -71,6 +71,7 @@ final class SettingsReader
 
         $seo->organization(array_filter([
             'name' => $name,
+            'type' => $this->string($data, 'org_type'),
             'url' => self::organizationUrl() ?? rtrim((string) config('app.url'), '/'),
             'logo' => (string) SettingsGlobal::imageUrl('org_logo'),
             'email' => $this->string($data, 'org_email'),

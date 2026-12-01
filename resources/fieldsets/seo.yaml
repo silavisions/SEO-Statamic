@@ -71,6 +71,7 @@ fields:
         Article: Article
         BlogPosting: 'Blog Posting'
         Blog: 'Blog (listing page)'
+        Course: Course
   -
     handle: seo_schema_json
     field:

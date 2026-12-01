@@ -44,6 +44,8 @@ return [
     'auto_schema' => true,
 
     'organization' => [
+        // A more specific schema.org type, e.g. 'EducationalOrganization'.
+        'type' => 'Organization',
         'name' => env('APP_NAME', 'Site'),
         'url' => env('APP_URL', 'http://localhost'),
         'logo' => null,

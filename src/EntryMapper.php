@@ -8,6 +8,7 @@ use SilaSeo\Core\Schema\Types\Article;
 use SilaSeo\Core\Schema\Types\Blog;
 use SilaSeo\Core\Schema\Types\BlogPosting;
 use SilaSeo\Core\Schema\Types\BreadcrumbList;
+use SilaSeo\Core\Schema\Types\Course;
 use SilaSeo\Statamic\Schema\RawMetaParser;
 
 /**
@@ -155,6 +156,17 @@ final class EntryMapper
         // carry) is the correct schema headline/name. content_title is the raw
         // entry title; fallback_title and $title are last resorts.
         $name = $this->firstFilled($context['content_title'] ?? null, $context['fallback_title'] ?? null, $title) ?? $title;
+
+        if ($type === 'Course') {
+            // Google requires a description and a provider for Course rich results.
+            return (new Course($name))
+                ->description($description)
+                ->url($url)
+                ->image($image)
+                ->inLanguage($language)
+                ->providerId($publisherId)
+                ->toArray();
+        }
 
         if ($type === 'Blog') {
             return (new Blog($name))

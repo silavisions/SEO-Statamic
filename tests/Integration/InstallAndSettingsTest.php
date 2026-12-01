@@ -86,7 +86,7 @@ final class InstallAndSettingsTest extends IntegrationTestCase
     {
         $this->artisan('silaseo:install')->assertSuccessful();
         GlobalSet::find('seo_settings')->inCurrentSite()
-            ->set('org_name', 'Sila Org')->set('gsc_verification', 'abc123')->save();
+            ->set('org_name', 'Sila Org')->set('org_type', 'EducationalOrganization')->set('gsc_verification', 'abc123')->save();
         Stache::clear();
 
         $seo = app(MetaService::class);
@@ -95,6 +95,7 @@ final class InstallAndSettingsTest extends IntegrationTestCase
 
         self::assertStringContainsString('google-site-verification', $head);
         self::assertStringContainsString('Sila Org', $head);
+        self::assertStringContainsString('"@type":"EducationalOrganization"', $head);
     }
 
     public function test_saving_redirects_without_the_global_fails_loudly(): void

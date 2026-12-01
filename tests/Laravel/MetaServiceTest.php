@@ -104,4 +104,18 @@ final class MetaServiceTest extends TestCase
 
         self::assertStringContainsString('<meta name="author" content="Pro Team">', $head);
     }
+
+    public function testTheOrganizationCanHaveAMoreSpecificType(): void
+    {
+        $head = Seo::forUrl('https://example.com/')->forLocale('en')
+            ->organization(['name' => 'Academy', 'url' => 'https://example.com', 'type' => 'EducationalOrganization'])
+            ->head();
+        self::assertStringContainsString('"@type":"EducationalOrganization","@id":"https:\/\/example.com\/#organization"', $head);
+
+        app(MetaService::class)->reset();
+        $head = Seo::forUrl('https://example.com/')->forLocale('en')
+            ->organization(['name' => 'Academy', 'url' => 'https://example.com', 'type' => 'NotAType'])
+            ->head();
+        self::assertStringContainsString('"@type":"Organization","@id"', $head);
+    }
 }
