@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SilaSeo\Statamic;
 
 use SilaSeo\Laravel\MetaService;
+use SilaSeo\Statamic\Indexing\IndexingPolicy;
 use SilaSeo\Statamic\Settings\SettingsReader;
 use Statamic\Contracts\Entries\Entry as EntryContract;
 use Statamic\Facades\Entry;
@@ -43,14 +44,34 @@ final class CurrentPageSeo
             $this->settings->applyTo($seo);
         }
 
-        if (! ($auto['entry'] ?? true) || $seo->hasSource() || $seo->marked(EntrySeo::MARK)) {
+        if (($auto['entry'] ?? true) && ! $seo->hasSource() && ! $seo->marked(EntrySeo::MARK)) {
+            $entry = $this->currentEntry();
+
+            if ($entry !== null) {
+                $this->entrySeo->apply($entry, $this->schemaTypeFor($entry));
+            }
+        }
+
+        // Last, so neither the entry nor the page can switch it off.
+        $this->applyPolicy($seo);
+    }
+
+    private function applyPolicy(MetaService $seo): void
+    {
+        if (! app()->bound('request')) {
             return;
         }
 
-        $entry = $this->currentEntry();
+        try {
+            $locale = app(\SilaSeo\Statamic\Locale\LocaleStrategy::class)->current();
+        } catch (Throwable) {
+            $locale = null;
+        }
 
-        if ($entry !== null) {
-            $this->entrySeo->apply($entry, $this->schemaTypeFor($entry));
+        $robots = IndexingPolicy::fromConfig()->robotsFor(request()->path(), $locale);
+
+        if ($robots !== null) {
+            $seo->robots($robots);
         }
     }
 

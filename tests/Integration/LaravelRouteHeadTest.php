@@ -55,4 +55,16 @@ final class LaravelRouteHeadTest extends HeadTestCase
         self::assertStringContainsString('content="Explicit"', $html);
         self::assertStringNotContainsString('From the entry', $html);
     }
+
+    public function test_a_forced_path_wins_over_what_the_page_set_itself(): void
+    {
+        config(['silaseo.indexing.noindex_paths' => ['#^thankyou$#']]);
+        Route::get('/thankyou', static function () {
+            \SilaSeo\Laravel\Facades\Seo::for(['title' => 'Done', 'robots' => 'index, follow']);
+
+            return view('bladepage');
+        })->middleware('web');
+
+        $this->get('/thankyou')->assertOk()->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+    }
 }

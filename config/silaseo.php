@@ -73,6 +73,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Indexing policy
+    |--------------------------------------------------------------------------
+    | The safety net under each entry's noindex toggle.
+    |
+    | `noindex_paths`: regexes matched against the path without its leading
+    | slash. Matching pages are always "noindex, nofollow" and never listed in
+    | the sitemap or sent to IndexNow, even if someone turns the entry's toggle
+    | off. e.g. ['#^thank-?you#i', '#^checkout(/|$)#i']
+    |
+    | `noindex_locales`: locales kept out of search engines entirely (site
+    | handles on multisite, locale keys otherwise), e.g. ['en'].
+    */
+    'indexing' => [
+        'noindex_paths' => [],
+        'noindex_locales' => [],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Sitemap
     |--------------------------------------------------------------------------
     | `sites` restricts the XML sitemap to the given site handles; an empty list

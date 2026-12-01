@@ -65,6 +65,10 @@ final class SubmitEntryToIndexNow
                 return false;
             }
 
+            if (! \SilaSeo\Statamic\Indexing\IndexingPolicy::fromConfig()->allowsEntry($entry)) {
+                return false;
+            }
+
             return ! app(\SilaSeo\Statamic\Fields\FieldResolver::class)->bool($entry, 'robots');
         } catch (Throwable) {
             return true;

@@ -49,6 +49,16 @@ final class IndexNowTest extends HeadTestCase
         Http::assertNothingSent();
     }
 
+    public function test_pages_under_the_indexing_policy_are_not_pinged(): void
+    {
+        config(['silaseo.indexing.noindex_paths' => ['#^thank-?you#i']]);
+        $this->save('thank-you', ['title' => 'Thanks']);
+
+        $this->app->terminate();
+
+        Http::assertNothingSent();
+    }
+
     public function test_the_key_file_is_served_and_other_text_files_are_not_captured(): void
     {
         $this->get('/' . self::KEY . '.txt')->assertOk()->assertSeeText(self::KEY);

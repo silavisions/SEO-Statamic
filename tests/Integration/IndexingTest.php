@@ -37,4 +37,49 @@ final class IndexingTest extends HeadTestCase
         self::assertTrue((bool) $fields->get('seo_noindex')->get('listable'));
         self::assertTrue((bool) $fields->get('seo_nofollow')->get('listable'));
     }
+
+    public function test_a_forced_path_is_noindex_nofollow_even_with_the_toggle_off(): void
+    {
+        config(['silaseo.indexing.noindex_paths' => ['#^thank-?you#i']]);
+        $this->makeEntry('thank-you-for-order', ['title' => 'Thanks', 'seo_noindex' => false]);
+        $this->makeEntry('pricing', ['title' => 'Pricing']);
+
+        self::assertStringContainsString(
+            '<meta name="robots" content="noindex, nofollow">',
+            $this->get('/thank-you-for-order')->assertOk()->getContent(),
+        );
+        $this->app->forgetScopedInstances(); // a new request, as under FPM/Octane
+        self::assertStringNotContainsString('name="robots"', $this->get('/pricing')->assertOk()->getContent());
+    }
+
+    public function test_an_excluded_locale_is_noindex_but_followed(): void
+    {
+        config(['silaseo.indexing.noindex_locales' => ['DEFAULT']]);
+        $this->makeEntry('about', ['title' => 'About']);
+
+        self::assertStringContainsString(
+            '<meta name="robots" content="noindex, follow">',
+            $this->get('/about')->assertOk()->getContent(),
+        );
+    }
+
+    public function test_an_invalid_pattern_is_ignored(): void
+    {
+        config(['silaseo.indexing.noindex_paths' => ['#(unclosed']]);
+        $this->makeEntry('about', ['title' => 'About']);
+
+        self::assertStringNotContainsString('name="robots"', $this->get('/about')->assertOk()->getContent());
+    }
+
+    public function test_policy_pages_stay_out_of_the_sitemap(): void
+    {
+        config(['silaseo.indexing.noindex_paths' => ['#^thank-?you#i']]);
+        $this->makeEntry('thank-you', ['title' => 'Thanks']);
+        $this->makeEntry('pricing', ['title' => 'Pricing']);
+
+        $xml = (string) app()->call([app(\SilaSeo\Statamic\Http\Controllers\SitemapController::class), '__invoke'])->getContent();
+
+        self::assertStringContainsString('/pricing</loc>', $xml);
+        self::assertStringNotContainsString('/thank-you</loc>', $xml);
+    }
 }

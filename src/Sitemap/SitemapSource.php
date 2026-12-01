@@ -8,6 +8,7 @@ use SilaSeo\Core\Redirects\RedirectResolver;
 use SilaSeo\Core\Sitemap\SitemapUrl;
 use SilaSeo\Statamic\Fields\FieldResolver;
 use SilaSeo\Statamic\Http\Middleware\HandleRedirects;
+use SilaSeo\Statamic\Indexing\IndexingPolicy;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
 use Throwable;
@@ -161,6 +162,9 @@ final class SitemapSource
                 return false;
             }
             if (method_exists($entry, 'isRedirect') && $entry->isRedirect()) {
+                return false;
+            }
+            if (! IndexingPolicy::fromConfig()->allowsEntry($entry)) {
                 return false;
             }
 
