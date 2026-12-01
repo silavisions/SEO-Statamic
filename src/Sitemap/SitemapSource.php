@@ -6,9 +6,12 @@ namespace SilaSeo\Statamic\Sitemap;
 
 use SilaSeo\Core\Redirects\RedirectResolver;
 use SilaSeo\Core\Sitemap\SitemapUrl;
+use SilaSeo\Statamic\Fields\FieldMap;
 use SilaSeo\Statamic\Fields\FieldResolver;
 use SilaSeo\Statamic\Http\Middleware\HandleRedirects;
 use SilaSeo\Statamic\Indexing\IndexingPolicy;
+use SilaSeo\Statamic\Locale\LocaleStrategy;
+use SilaSeo\Statamic\Locale\PrefixLocaleStrategy;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
 use Statamic\Facades\Term;
@@ -67,6 +70,24 @@ final class SitemapSource
             }
 
             $group = $this->groupId($entry);
+
+            if (($prefixed = $this->prefixedUrls($entry, $url)) !== null) {
+                // One entry, one URL per language prefix (/about, /en/about).
+                $groups[$group . '#prefix'] = $prefixed['alternates'];
+
+                foreach ($prefixed['urls'] as $localeUrl) {
+                    $items[] = [
+                        'site' => $handle,
+                        'url' => $localeUrl,
+                        'group' => $group . '#prefix',
+                        'lastmod' => $this->lastmod($entry),
+                        'images' => $this->images($entry),
+                    ];
+                }
+
+                continue;
+            }
+
             $groups[$group][$this->hreflang($entry) ?? $group] = $url;
 
             $items[] = [
@@ -161,6 +182,62 @@ final class SitemapSource
         }
 
         return array_values(array_filter($localized, 'is_object'));
+    }
+
+    /**
+     * On a single site whose languages are URL prefixes (`prefix` strategy:
+     * /about in Arabic, /en/about in English), the entry's URL in every language
+     * it has content for, cross-linked as hreflang alternates -- the same set the
+     * page's own head emits. Each language URL still passes the indexing policy
+     * (forced paths, noindex locales) and the sitemap's exclude_paths.
+     *
+     * Null for every other strategy: multisite localizations are separate
+     * entries and are grouped by origin instead.
+     *
+     * @return array{urls: list<string>, alternates: array<string,string>}|null
+     */
+    private function prefixedUrls(object $entry, string $url): ?array
+    {
+        try {
+            $strategy = app(LocaleStrategy::class);
+
+            if (! $strategy instanceof PrefixLocaleStrategy || count($strategy->locales()) < 2) {
+                return null;
+            }
+
+            $forUrl = $strategy->forUrl($url);
+            $alternates = [];
+
+            foreach ($forUrl->alternatesFor($entry, app(FieldMap::class)) as $alternate) {
+                $alternates[(string) $alternate['hreflang']] = (string) $alternate['url'];
+            }
+        } catch (Throwable) {
+            return null;
+        }
+
+        // Only one language has content: the page is listed once, as it is.
+        $languageUrls = array_values(array_unique(array_values(array_filter(
+            $alternates,
+            static fn (string $hreflang): bool => $hreflang !== 'x-default',
+            ARRAY_FILTER_USE_KEY,
+        ))));
+
+        if ($languageUrls === []) {
+            return ['urls' => [$url], 'alternates' => []];
+        }
+
+        $policy = IndexingPolicy::fromConfig();
+        $excluded = new IndexingPolicy(array_values(array_filter((array) config('silaseo.sitemap.exclude_paths', []), 'is_string')));
+
+        $urls = array_values(array_filter($languageUrls, static function (string $localeUrl) use ($strategy, $policy, $excluded): bool {
+            $locale = $strategy->forUrl($localeUrl)->current();
+
+            return ! $policy->pathIsForced($localeUrl)
+                && ! $policy->localeIsExcluded($locale)
+                && ! $excluded->pathIsForced($localeUrl);
+        }));
+
+        return ['urls' => $urls, 'alternates' => $alternates];
     }
 
     private function groupId(object $entry): string

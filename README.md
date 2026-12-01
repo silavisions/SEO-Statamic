@@ -436,6 +436,9 @@ Three strategies replace the single-multisite assumption:
 - `multisite` — the default; one Statamic site per locale.
 - `prefix` — the locale is read from the request path (`/en/…`, `/ar/…`), never from
   Statamic's site config. Configure the locales under `statamic.locales`.
+  The sitemap lists each page once per language (`/about`, `/en/about`), cross-linked with
+  the same hreflang set as the page head; `noindex_locales`, `noindex_paths` and
+  `sitemap.exclude_paths` apply to each language URL.
 hreflang options (`silaseo.hreflang`): `codes` = `locale` (en-US) or `language` (en), and
 `x_default` = the site handle whose URL is x-default. On multisite, a localization that was
 never translated (no title of its own) is not advertised, and the `home` page points at the
