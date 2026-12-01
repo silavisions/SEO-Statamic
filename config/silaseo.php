@@ -254,6 +254,10 @@ return [
         */
         'schema_types' => [],
 
+        // An automatic BreadcrumbList (home > parent pages or the collection's
+        // mount page > the page) on every entry, unless the page writes its own.
+        'breadcrumbs' => true,
+
         'links' => [
             'ttl' => 600,
             'max_targets' => 1000,

@@ -77,6 +77,7 @@ final class V6Driver implements StatamicGateway
                 'author_url' => $this->raw($entry, 'author_url'),
                 'article_section' => $this->raw($entry, 'category'),
                 'publisher_id' => $this->organizationId(),
+                'breadcrumbs' => $this->breadcrumbs($entry, $resolver?->map()->suffixFor((string) $locale) ?? ''),
             ],
             // Delegated: which pages count as existing translations is a property
             // of the project's content model, not of the Statamic version.
@@ -84,6 +85,122 @@ final class V6Driver implements StatamicGateway
                 ? $this->locale->alternatesFor($entry, $resolver->map())
                 : $this->alternates($entry),
         ];
+    }
+
+    /**
+     * Home, then the page's parents in a structured collection (or the page the
+     * collection is mounted on, e.g. /blog for posts), then the page itself.
+     * Empty for the home page and for anything with fewer than two crumbs.
+     *
+     * @return list<array{name: string, url: string}>
+     */
+    private function breadcrumbs(object $entry, string $suffix): array
+    {
+        try {
+            if (! (bool) config('silaseo.statamic.breadcrumbs', true)) {
+                return [];
+            }
+
+            $url = $this->url($entry);
+            $home = $this->siteRoot($entry);
+
+            if ($url === null || $home === null || rtrim($url, '/') === rtrim($home, '/')) {
+                return [];
+            }
+
+            $trail = [];
+            $seen = [];
+
+            for ($node = $this->parentOf($entry); $node !== null && count($trail) < 10; $node = $this->parentOf($node)) {
+                $trail[] = $node;
+            }
+
+            if ($trail === [] && ($mount = $this->mountOf($entry)) !== null) {
+                $trail[] = $mount;
+            }
+
+            $crumbs = [['name' => $this->siteName(), 'url' => $home]];
+
+            foreach ([...array_reverse($trail), $entry] as $node) {
+                $nodeUrl = $this->url($node);
+                $name = $this->crumbName($node, $suffix);
+
+                if ($nodeUrl === null || $name === null || isset($seen[$nodeUrl]) || rtrim($nodeUrl, '/') === rtrim($home, '/')) {
+                    continue;
+                }
+
+                $seen[$nodeUrl] = true;
+                $crumbs[] = ['name' => $name, 'url' => $nodeUrl];
+            }
+
+            return count($crumbs) >= 2 ? $crumbs : [];
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
+    private function parentOf(object $entry): ?object
+    {
+        try {
+            $parent = method_exists($entry, 'parent') ? $entry->parent() : null;
+
+            return is_object($parent) && method_exists($parent, 'uri') ? $parent : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    private function mountOf(object $entry): ?object
+    {
+        try {
+            $mount = method_exists($entry, 'collection') ? $entry->collection()?->mount() : null;
+
+            if (! is_object($mount)) {
+                return null;
+            }
+
+            $localized = method_exists($entry, 'locale') && method_exists($mount, 'in') ? $mount->in($entry->locale()) : $mount;
+
+            return is_object($localized) && $localized->id() !== $entry->id() ? $localized : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    private function crumbName(object $entry, string $suffix): ?string
+    {
+        foreach (array_unique(['title' . $suffix, 'title']) as $handle) {
+            $value = $this->raw($entry, $handle);
+
+            if (is_string($value) && trim($value) !== '') {
+                return trim($value);
+            }
+        }
+
+        return null;
+    }
+
+    private function siteRoot(object $entry): ?string
+    {
+        try {
+            $site = method_exists($entry, 'site') ? $entry->site() : null;
+            $url = is_object($site) && method_exists($site, 'absoluteUrl') ? (string) $site->absoluteUrl() : (string) url('/');
+
+            return $url !== '' ? rtrim($url, '/') . '/' : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    private function siteName(): string
+    {
+        try {
+            $name = \SilaSeo\Statamic\Settings\SettingsGlobal::values()['org_name'] ?? null;
+        } catch (Throwable) {
+            $name = null;
+        }
+
+        return is_string($name) && trim($name) !== '' ? trim($name) : (string) config('silaseo.defaults.site_name', 'Home');
     }
 
     private function raw(object $entry, string $handle): mixed

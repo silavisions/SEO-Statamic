@@ -7,6 +7,7 @@ namespace SilaSeo\Statamic;
 use SilaSeo\Core\Schema\Types\Article;
 use SilaSeo\Core\Schema\Types\Blog;
 use SilaSeo\Core\Schema\Types\BlogPosting;
+use SilaSeo\Core\Schema\Types\BreadcrumbList;
 use SilaSeo\Statamic\Schema\RawMetaParser;
 
 /**
@@ -54,6 +55,7 @@ final class EntryMapper
         }
 
         $schema = $this->buildSchemaGraph($fields, $context, $title, $description, $image, $legacy['schema']);
+        $schema = $this->withBreadcrumbs($schema, (array) ($context['breadcrumbs'] ?? []));
 
         if ($schema !== []) {
             $payload['schema'] = $schema;
@@ -179,6 +181,39 @@ final class EntryMapper
             ->articleSection($this->trimToNull($context['article_section'] ?? null))
             ->publisherId($publisherId)
             ->toArray();
+    }
+
+    /**
+     * Append the automatic BreadcrumbList unless the page wrote its own.
+     *
+     * @param list<array<string,mixed>>          $schema
+     * @param array<int, array<string, string>> $crumbs
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function withBreadcrumbs(array $schema, array $crumbs): array
+    {
+        if (count($crumbs) < 2) {
+            return $schema;
+        }
+
+        foreach ($schema as $node) {
+            if (in_array('BreadcrumbList', (array) ($node['@type'] ?? []), true)) {
+                return $schema;
+            }
+        }
+
+        $list = new BreadcrumbList();
+
+        foreach ($crumbs as $crumb) {
+            if (is_string($crumb['name'] ?? null) && is_string($crumb['url'] ?? null)) {
+                $list->add($crumb['name'], $crumb['url']);
+            }
+        }
+
+        $schema[] = $list->toArray();
+
+        return $schema;
     }
 
     /**
