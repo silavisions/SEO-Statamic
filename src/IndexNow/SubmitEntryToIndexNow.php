@@ -32,6 +32,12 @@ final class SubmitEntryToIndexNow
             return;
         }
 
+        // A saved draft, scheduled or noindex page is not a URL search engines
+        // should crawl. (A deletion is still announced: the URL is gone.)
+        if (! $event instanceof \Statamic\Events\EntryDeleted && ! $this->indexable($entry)) {
+            return;
+        }
+
         try {
             $url = (string) $entry->absoluteUrl();
         } catch (Throwable) {
@@ -44,6 +50,24 @@ final class SubmitEntryToIndexNow
             return;
         }
 
-        $this->pinger->submit([$target['url']], $key, $target['host'], $target['keyLocation']);
+        // After the response is sent: the CP save must not wait up to 5 s on a
+        // third-party API.
+        $pinger = $this->pinger;
+        app()->terminating(static function () use ($pinger, $target, $key): void {
+            $pinger->submit([$target['url']], $key, $target['host'], $target['keyLocation']);
+        });
+    }
+
+    private function indexable(object $entry): bool
+    {
+        try {
+            if (method_exists($entry, 'status') && $entry->status() !== 'published') {
+                return false;
+            }
+
+            return ! app(\SilaSeo\Statamic\Fields\FieldResolver::class)->bool($entry, 'robots');
+        } catch (Throwable) {
+            return true;
+        }
     }
 }

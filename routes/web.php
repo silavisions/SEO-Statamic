@@ -17,8 +17,9 @@ if ((bool) config('silaseo.sitemap.enabled', false)) {
     Route::get('sitemap.xml', SitemapController::class)->name('silaseo.sitemap');
 }
 
-// IndexNow key verification file. The 8–128 char constraint keeps it from
-// shadowing shorter paths (e.g. robots.txt); a non-matching key 404s.
+// IndexNow key verification file. A key must contain a digit (generated keys
+// always do), so ordinary text files such as /llms-full.txt or /humans.txt are
+// never captured by this route; a non-matching key 404s.
 Route::get('{key}.txt', IndexNowKeyController::class)
-    ->where('key', '[A-Za-z0-9\-]{8,128}')
+    ->where('key', '(?=[A-Za-z\-]*[0-9])[A-Za-z0-9\-]{8,128}')
     ->name('silaseo.indexnow-key');
