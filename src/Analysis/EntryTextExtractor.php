@@ -24,11 +24,13 @@ final class EntryTextExtractor
 
     /**
      * @param array<string,mixed> $data
+     * @param list<string>        $skip the profile's SEO handles (description, description_ar, meta_tags...),
+     *                                  kept out of the body like the shipped seo_* fields
      */
-    public static function extract(array $data): string
+    public static function extract(array $data, array $skip = []): string
     {
         $parts = [];
-        self::walk($data, $parts);
+        self::walk(array_diff_key($data, array_flip($skip)), $parts);
 
         return trim((string) preg_replace('/\s+/u', ' ', implode(' ', $parts)));
     }

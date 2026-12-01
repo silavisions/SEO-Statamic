@@ -5,14 +5,35 @@ declare(strict_types=1);
 namespace SilaSeo\Statamic\Analysis;
 
 use SilaSeo\Core\Analysis\AnalysisInput;
+use SilaSeo\Statamic\Fields\FieldMap;
 use Throwable;
 
 /**
  * Builds an {@see AnalysisInput} from a Statamic entry, reading the SEO fields
  * plus a best-effort body text extraction.
+ *
+ * Fields are read through the site's field profile, like the head: on a site
+ * whose meta description lives in `description` / `description_ar` the analysis
+ * scores that, and keeps it out of the body text, instead of looking for a
+ * `seo_description` that does not exist.
  */
 final class EntryAnalysisFactory
 {
+    private readonly ?FieldMap $map;
+
+    public function __construct(?FieldMap $map = null)
+    {
+        if ($map === null) {
+            try {
+                $map = app(FieldMap::class);
+            } catch (Throwable) {
+                $map = null;
+            }
+        }
+
+        $this->map = $map instanceof FieldMap ? $map : null;
+    }
+
     /**
      * Build from a raw publish-form values array (used by the live CP analyze endpoint).
      *
@@ -20,12 +41,17 @@ final class EntryAnalysisFactory
      */
     public function fromValues(array $values, string $locale = 'en', string $pageType = 'article'): AnalysisInput
     {
+        $read = fn (string $key): string => $this->firstFilled(...array_map(
+            fn (string $handle): string => $this->arrayString($values, $handle),
+            $this->candidates($key, $locale),
+        ));
+
         return new AnalysisInput(
-            focusKeyword: $this->arrayString($values, 'seo_focus_keyword'),
-            title: $this->firstFilled($this->arrayString($values, 'seo_title'), $this->arrayString($values, 'title')),
-            description: $this->firstFilled($this->arrayString($values, 'seo_description'), $this->arrayString($values, 'description')),
+            focusKeyword: $read('focus_keyword'),
+            title: $read('title'),
+            description: $read('description'),
             slug: $this->arrayString($values, 'slug'),
-            body: EntryTextExtractor::extract($values),
+            body: EntryTextExtractor::extract($values, $this->metaHandles()),
             locale: $locale,
             pageType: $pageType,
         );
@@ -33,15 +59,83 @@ final class EntryAnalysisFactory
 
     public function fromEntry(object $entry, string $pageType = 'article'): AnalysisInput
     {
+        $locale = $this->locale($entry);
+        $read = fn (string $key): string => $this->firstFilled(...array_map(
+            fn (string $handle): string => $this->string($entry, $handle),
+            $this->candidates($key, $locale),
+        ));
+
         return new AnalysisInput(
-            focusKeyword: $this->string($entry, 'seo_focus_keyword'),
-            title: $this->firstFilled($this->string($entry, 'seo_title'), $this->string($entry, 'title')),
-            description: $this->firstFilled($this->string($entry, 'seo_description'), $this->string($entry, 'description')),
+            focusKeyword: $read('focus_keyword'),
+            title: $read('title'),
+            description: $read('description'),
             slug: $this->slug($entry),
             body: $this->body($entry),
-            locale: $this->locale($entry),
+            locale: $locale,
             pageType: $pageType,
         );
+    }
+
+    /**
+     * Handles to try for a logical field, most specific first. Without a profile
+     * (or a field it leaves unmapped) the shipped fieldset's handles are used.
+     *
+     * @return list<string>
+     */
+    private function candidates(string $key, string $locale): array
+    {
+        $mapped = $this->map?->candidates($key, $locale) ?? [];
+
+        if ($mapped !== []) {
+            return $mapped;
+        }
+
+        return match ($key) {
+            'title' => ['seo_title', 'title'],
+            'description' => ['seo_description', 'description'],
+            'focus_keyword' => ['seo_focus_keyword'],
+            default => [],
+        };
+    }
+
+    /**
+     * The profile's meta-field handles (with their locale twins) that must not be
+     * read as body text. Not the body (`content`) and not the plain `title`,
+     * which are page content.
+     *
+     * @return list<string>
+     */
+    private function metaHandles(): array
+    {
+        if ($this->map === null) {
+            return [];
+        }
+
+        $handles = [];
+
+        foreach (['title', 'description', 'image', 'canonical', 'robots', 'nofollow', 'focus_keyword', 'schema_type', 'schema_json'] as $key) {
+            foreach ($this->map->handles($key) as $handle) {
+                $handles[] = $handle;
+            }
+        }
+
+        if (($legacy = $this->map->legacyMetaHandle()) !== null) {
+            $handles[] = $legacy;
+        }
+
+        $all = [];
+
+        foreach (array_diff($handles, ['title']) as $handle) {
+            $all[] = $handle;
+
+            foreach ($this->map->suffixes() as $suffix) {
+                if ($suffix !== '') {
+                    $all[] = $handle . $suffix;
+                }
+            }
+        }
+
+        return array_values(array_unique($all));
     }
 
     private function string(object $entry, string $handle): string
@@ -97,7 +191,7 @@ final class EntryAnalysisFactory
         try {
             $data = method_exists($entry, 'data') ? $entry->data()->all() : [];
 
-            return EntryTextExtractor::extract(is_array($data) ? $data : []);
+            return EntryTextExtractor::extract(is_array($data) ? $data : [], $this->metaHandles());
         } catch (Throwable) {
             return '';
         }

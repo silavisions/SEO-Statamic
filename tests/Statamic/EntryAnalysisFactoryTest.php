@@ -91,4 +91,28 @@ final class EntryAnalysisFactoryTest extends TestCase
         self::assertSame('en', $input->locale);
         self::assertStringContainsString('rewarding craft', $input->body);
     }
+
+    public function testReadsThroughTheSiteFieldProfile(): void
+    {
+        $map = \SilaSeo\Statamic\Fields\FieldMap::fromArray([
+            'suffixes' => ['ar' => '_ar', 'en' => ''],
+            'suffixable' => ['title', 'description', 'content'],
+            'fields' => ['title' => 'seo_title', 'description' => 'description', 'content' => 'body'],
+            'fallbacks' => ['title' => ['title']],
+            'legacy_meta' => 'meta_tags',
+        ]);
+
+        $input = (new EntryAnalysisFactory($map))->fromValues([
+            'title' => 'Accounting', 'title_ar' => 'محاسبة',
+            'description' => 'English meta description here', 'description_ar' => 'وصف الصفحة للمحركات بالعربية',
+            'meta_tags_ar' => '<script type="application/ld+json">{"@type":"Course","name":"Hidden schema text"}</script>',
+            'body' => 'محتوى الصفحة الطويل عن المحاسبة لغير المحاسبين',
+        ], 'ar');
+
+        self::assertSame('محاسبة', $input->title);
+        self::assertSame('وصف الصفحة للمحركات بالعربية', $input->description);
+        self::assertStringContainsString('محتوى الصفحة الطويل', $input->body, 'the mapped body stays body text');
+        self::assertStringNotContainsString('وصف الصفحة للمحركات', $input->body, 'the meta description is not body text');
+        self::assertStringNotContainsString('Hidden schema text', $input->body);
+    }
 }
