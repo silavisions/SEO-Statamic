@@ -80,7 +80,7 @@ fields:
       mode: javascript
       display: 'Schema JSON-LD override'
       localizable: true
-      instructions: 'Optional. Paste JSON-LD (an object, an array, a @graph, or a <script type="application/ld+json"> block). When set, it replaces the auto-generated node. Saving is refused if it is not valid JSON-LD.'
+      instructions: 'Optional. Paste JSON-LD (an object, an array, a @graph, or a <script type="application/ld+json"> block). A node of the same kind as the automatic one (a Course on a course page, an Article on a post) replaces it; anything else (an FAQ, an Event) is added beside it. Saving is refused if it is not valid JSON-LD.'
       validate:
         - 'new \SilaSeo\Statamic\Rules\JsonLd'
   -

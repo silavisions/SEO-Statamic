@@ -80,24 +80,50 @@ final class EntryMapper
      */
     private function buildSchemaGraph(array $fields, array $context, ?string $title, ?string $description, ?string $image, array $legacySchema = []): array
     {
-        $raw = $this->parseRawSchema($fields['schema_json'] ?? null);
+        // Hand-written JSON-LD: the schema field, else what an editor pasted into
+        // the legacy meta field before the schema field existed.
+        $handWritten = $this->parseRawSchema($fields['schema_json'] ?? null);
 
-        if ($raw !== []) {
-            return $raw;
+        if ($handWritten === []) {
+            $handWritten = $legacySchema;
         }
 
-        // JSON-LD an editor wrote by hand before the schema field existed is the
-        // page's override too: generating a second node of our own beside it is
-        // how pages ended up with two Course or two Article blocks.
-        if ($legacySchema !== []) {
-            return $legacySchema;
+        if ($title === null) {
+            return $handWritten;
         }
 
-        if ($title !== null) {
-            return [$this->buildSchema((string) ($context['schema_type'] ?? 'Article'), $title, $description, $image, $context)];
+        $auto = $this->buildSchema((string) ($context['schema_type'] ?? 'Article'), $title, $description, $image, $context);
+
+        // A hand-written node of the same kind replaces the automatic one (two
+        // Course or two Article blocks for one page is what this prevents); any
+        // other kind -- an FAQPage on a course page -- is added beside it.
+        return $this->sameKind($handWritten, (string) $auto['@type'])
+            ? $handWritten
+            : [...$handWritten, $auto];
+    }
+
+    private const ARTICLE_KIND = ['Article', 'BlogPosting', 'NewsArticle', 'TechArticle', 'Blog'];
+
+    private const PAGE_KIND = ['WebPage', 'AboutPage', 'ContactPage', 'CollectionPage', 'ItemPage', 'ProfilePage', 'SearchResultsPage'];
+
+    /**
+     * @param list<array<string,mixed>> $nodes
+     */
+    private function sameKind(array $nodes, string $type): bool
+    {
+        $kind = match (true) {
+            in_array($type, self::ARTICLE_KIND, true) => self::ARTICLE_KIND,
+            in_array($type, self::PAGE_KIND, true) => self::PAGE_KIND,
+            default => [$type],
+        };
+
+        foreach ($nodes as $node) {
+            if (array_intersect((array) ($node['@type'] ?? []), $kind) !== []) {
+                return true;
+            }
         }
 
-        return [];
+        return false;
     }
 
     /**

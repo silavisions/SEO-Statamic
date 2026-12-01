@@ -158,15 +158,31 @@ final class EntryMapperTest extends TestCase
         self::assertSame('https://x/og.jpg', $payload['image']);
     }
 
-    public function testRawSchemaJsonOverridesAutoNode(): void
+    public function testRawSchemaJsonOfAnotherKindIsAddedBesideTheAutoNode(): void
     {
         $payload = $this->mapper->toPayload(
             ['seo_title' => 'T', 'schema_json' => '{"@type":"FAQPage","mainEntity":[]}'],
             ['schema_type' => 'BlogPosting'],
         );
 
-        self::assertCount(1, $payload['schema']);
-        self::assertSame('FAQPage', $payload['schema'][0]['@type']);
+        self::assertSame(['FAQPage', 'BlogPosting'], array_column($payload['schema'], '@type'));
+    }
+
+    public function testRawSchemaJsonOfTheSameKindReplacesTheAutoNode(): void
+    {
+        $course = $this->mapper->toPayload(
+            ['seo_title' => 'T', 'schema_json' => '{"@type":"Course","name":"Mine","description":"D"}'],
+            ['schema_type' => 'Course'],
+        );
+        self::assertSame(['Course'], array_column($course['schema'], '@type'));
+        self::assertSame('Mine', $course['schema'][0]['name']);
+
+        // Article-family types count as one kind.
+        $article = $this->mapper->toPayload(
+            ['seo_title' => 'T', 'schema_json' => '{"@type":"NewsArticle","headline":"N"}'],
+            ['schema_type' => 'BlogPosting'],
+        );
+        self::assertSame(['NewsArticle'], array_column($article['schema'], '@type'));
     }
 
     public function testRawSchemaJsonAcceptsGraphWrapperAndArray(): void
@@ -202,8 +218,7 @@ final class EntryMapperTest extends TestCase
             ['schema_type' => 'Article'],
         );
 
-        self::assertCount(1, $payload['schema']);
-        self::assertSame('Product', $payload['schema'][0]['@type']);
+        self::assertSame(['Product', 'Article'], array_column($payload['schema'], '@type'));
     }
 
     public function testInvalidRawSchemaJsonIsIgnoredAndAutoNodeKept(): void
@@ -227,10 +242,10 @@ final class EntryMapperTest extends TestCase
 
     public function testLegacyMetaFillsGapsAndReplacesTheAutoNode(): void
     {
-        $payload = $this->mapper->toPayload(['seo_title' => 'T', 'legacy_meta' => self::LEGACY], ['fallback_title' => 'T']);
+        $payload = $this->mapper->toPayload(['seo_title' => 'T', 'legacy_meta' => self::LEGACY], ['fallback_title' => 'T', 'schema_type' => 'Course']);
 
         self::assertSame('Legacy description', $payload['description']);
-        self::assertSame(['Course'], array_column($payload['schema'], '@type'), 'no Article beside the hand-written Course');
+        self::assertSame(['Course'], array_column($payload['schema'], '@type'), 'no automatic Course beside the hand-written one');
         self::assertSame([['key' => 'author', 'content' => 'Pro Team', 'property' => false]], $payload['meta'],
             'already-rendered keys are not printed twice and the loose keyword text is dropped');
     }
@@ -245,7 +260,7 @@ final class EntryMapperTest extends TestCase
         ], []);
 
         self::assertSame('Structured', $payload['description']);
-        self::assertSame(['FAQPage'], array_column($payload['schema'], '@type'));
+        self::assertSame(['FAQPage', 'Article'], array_column($payload['schema'], '@type'), 'the schema field wins over the legacy Course');
     }
 
     public function testLegacyRobotsAndPlainTextOnly(): void

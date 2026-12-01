@@ -184,7 +184,7 @@ The bundled `seo` fieldset provides these handles:
 | `seo_noindex` | toggle | Hide the page from search engines and the sitemap. Shown as a column in the entry list. |
 | `seo_nofollow` | toggle | Ask search engines not to follow the page's links. Shown as a column in the entry list. |
 | `seo_schema_type` | select | Structured-data type (Default / Article / Blog Posting / Blog). |
-| `seo_schema_json` | code | JSON-LD override (object, array, `@graph` or a pasted `<script>` block; validated on save). Replaces the auto node. |
+| `seo_schema_json` | code | Hand-written JSON-LD (object, array, `@graph` or a pasted `<script>` block; validated on save). A node of the same kind as the automatic one replaces it; any other (FAQPage, Event) is added beside it. |
 | `seo_report` | seo_report | The live [analysis panel](#the-seo-analysis-panel) (stores nothing). |
 
 Every field is localizable. If your project already stores these under different handles,

@@ -85,6 +85,7 @@ final class SessionLocaleTest extends HeadTestCase
 
     public function test_hand_written_meta_tags_per_language_are_used_once(): void
     {
+        config(['silaseo.statamic.schema_types' => ['pages' => 'Course']]);
         $this->makeEntry('course', [
             'title' => 'Accounting', 'title_ar' => 'محاسبة',
             'meta_tags' => '<script type="application/ld+json">{"@type":"Course","name":"Accounting EN"}</script>',
@@ -96,7 +97,7 @@ final class SessionLocaleTest extends HeadTestCase
         self::assertSame(1, substr_count($html, '"@type":"Course"'));
         self::assertStringContainsString('"name":"محاسبة"', $html);
         self::assertStringNotContainsString('Accounting EN', $html);
-        self::assertStringNotContainsString('"@type":"Article"', $html);
+        self::assertStringNotContainsString('"@type":"Article"', $html, 'the hand-written Course replaces the automatic one');
         self::assertStringNotContainsString('محاسبة, دورات', $html, 'loose text never reaches the head');
     }
 }
