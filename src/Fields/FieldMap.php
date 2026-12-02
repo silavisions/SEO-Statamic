@@ -50,6 +50,8 @@ final class FieldMap
         private readonly array $suffixable,
         private readonly ?string $legacyMeta,
         private readonly string $localeStrategy,
+        private readonly array $localeHandles = [],
+        private readonly array $strictLocales = [],
     ) {
     }
 
@@ -103,6 +105,37 @@ final class FieldMap
 
         $legacyMeta = $profile['legacy_meta'] ?? null;
 
+        // Handles read for one language only, taken literally (no suffix): for
+        // content whose twins do not share one suffix scheme, e.g. an English
+        // `title` beside an Arabic `title_ar` while the SEO fields are seo_title
+        // (Arabic) / seo_title_en (English):
+        //   'locale_fallbacks' => ['title' => ['ar' => ['title_ar'], 'en' => ['title']]]
+        $localeHandles = [];
+
+        foreach ((array) ($profile['locale_fallbacks'] ?? []) as $key => $byLocale) {
+            if (! in_array($key, self::KEYS, true) || ! is_array($byLocale)) {
+                continue;
+            }
+
+            foreach ($byLocale as $locale => $list) {
+                $list = array_values(array_filter(array_map(
+                    static fn (mixed $h): string => is_string($h) ? trim($h) : '',
+                    (array) $list,
+                ), static fn (string $h): bool => $h !== ''));
+
+                if ($list !== []) {
+                    $localeHandles[(string) $key][strtolower((string) $locale)] = $list;
+                }
+            }
+        }
+
+        // Locales that never borrow the bare handle (another language's value)
+        // when their own twin is blank: the page's defaults apply instead.
+        $strictLocales = array_values(array_map(
+            static fn (mixed $l): string => strtolower((string) $l),
+            array_filter((array) ($profile['strict_locales'] ?? []), 'is_string'),
+        ));
+
         return new self(
             handles: $handles,
             suffixes: $suffixes,
@@ -110,6 +143,8 @@ final class FieldMap
             suffixable: $suffixable,
             legacyMeta: is_string($legacyMeta) && trim($legacyMeta) !== '' ? trim($legacyMeta) : null,
             localeStrategy: is_string($profile['locale_strategy'] ?? null) ? $profile['locale_strategy'] : 'multisite',
+            localeHandles: $localeHandles,
+            strictLocales: $strictLocales,
         );
     }
 
@@ -152,15 +187,27 @@ final class FieldMap
     {
         $handles = $this->handles($key);
         $suffix = $this->suffixFor($locale);
+        $literal = $this->localeHandles[$key][strtolower($locale)] ?? [];
 
         if ($suffix === '' || ! in_array($key, $this->suffixable, true)) {
-            return $handles;
+            return array_values(array_unique([...$handles, ...$literal]));
         }
 
         $candidates = [];
 
         foreach ($handles as $handle) {
             $candidates[] = $handle . $suffix;
+        }
+
+        // The language's own handles come before the bare (other-language) ones.
+        foreach ($literal as $handle) {
+            if (! in_array($handle, $candidates, true)) {
+                $candidates[] = $handle;
+            }
+        }
+
+        if (in_array(strtolower($locale), $this->strictLocales, true)) {
+            return $candidates;
         }
 
         foreach ($handles as $handle) {

@@ -97,6 +97,10 @@ return [
     */
     'graphql' => true,
 
+    // A headless site (the pages are rendered by another app from GraphQL): the
+    // doctor does not look for a Blade/Antlers head.
+    'headless' => (bool) env('SILASEO_HEADLESS', false),
+
     /*
     |--------------------------------------------------------------------------
     | Slugs
@@ -175,6 +179,10 @@ return [
         'codes' => 'locale',
         // Site handle whose URL is the x-default alternate, e.g. 'ar'. null = none.
         'x_default' => null,
+        // Paths (regex on the path without its language prefix) that exist in one
+        // language only: no alternates on the page or in the sitemap. `prefix`
+        // strategy. e.g. ['#^blogs?(/|$)#']
+        'exclude_paths' => [],
     ],
 
     /*
@@ -194,6 +202,12 @@ return [
     |   3. the profile's `defaults` entry
     |   4. null
     | An empty value never ends the walk -- blank means "not translated".
+    |
+    | `locale_fallbacks` adds handles read for one language only, as written (no
+    | suffix), after step 1: for twins that do not share one suffix scheme, e.g.
+    |   'locale_fallbacks' => ['title' => ['ar' => ['title_ar'], 'en' => ['title']]]
+    | `strict_locales` lists locales that never take step 2 (another language's
+    | bare value): a blank twin leaves the page's own defaults, e.g. ['en'].
     |
     | A `null` handle means the project has no such field. It is NOT read from
     | somewhere else: an unmapped `robots` can never noindex a page by accident.

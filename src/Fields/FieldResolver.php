@@ -83,6 +83,11 @@ final class FieldResolver
     {
         $value = $this->raw($entry, $key, $locale);
 
+        // A `code` field (the JSON-LD box) stores ['code' => '…', 'mode' => '…'].
+        if (is_array($value) && array_key_exists('code', $value)) {
+            $value = $value['code'];
+        }
+
         if (is_string($value)) {
             $trimmed = trim($value);
 

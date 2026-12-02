@@ -207,6 +207,16 @@ class MetaService
     }
 
     /**
+     * Drop every hreflang alternate added so far.
+     */
+    public function withoutAlternates(): self
+    {
+        $this->alternates = [];
+
+        return $this->invalidate();
+    }
+
+    /**
      * @param array<string,mixed> $node
      */
     public function schema(array $node): self

@@ -174,4 +174,43 @@ final class PrefixLocaleStrategyTest extends TestCase
         self::assertSame('prefix', $this->strategy('/')->name());
         self::assertSame(['ar', 'en'], $this->strategy('/')->locales());
     }
+
+    public function test_an_alias_prefix_is_the_same_language_and_links_its_main_urls(): void
+    {
+        // elnokhba: Arabic at / and also at /ar/ (campaign links); English at /en/.
+        $locales = [
+            'ar' => ['prefix' => '', 'aliases' => ['ar'], 'hreflang' => 'ar', 'x_default' => true],
+            'en' => ['prefix' => 'en', 'hreflang' => 'en'],
+        ];
+        $entry = new FakeEntry(['seo_title' => 'English Title', 'seo_title_ar' => 'عنوان']);
+        $alias = new PrefixLocaleStrategy($locales, new FakeReader(), 'https://example.com/ar/blog/post');
+        $main = new PrefixLocaleStrategy($locales, new FakeReader(), 'https://example.com/blog/post');
+
+        self::assertSame('ar', $alias->current());
+        self::assertSame($main->alternatesFor($entry, $this->map()), $alias->alternatesFor($entry, $this->map()));
+        self::assertSame('https://example.com/en/blog/post', $alias->alternatesFor($entry, $this->map())[2]['url']);
+    }
+
+    public function test_a_title_must_match_the_locales_translated_if_pattern(): void
+    {
+        $locales = [
+            'ar' => ['prefix' => '', 'hreflang' => 'ar', 'x_default' => true],
+            'en' => ['prefix' => 'en', 'hreflang' => 'en', 'translated_if' => '/^[^\p{Arabic}]+$/u'],
+        ];
+        $map = FieldMap::fromArray(['suffixes' => ['ar' => '_ar', 'en' => ''], 'fields' => ['title' => 'title']]);
+        $strategy = new PrefixLocaleStrategy($locales, new FakeReader(), 'https://example.com/blog/post');
+
+        self::assertSame([], $strategy->alternatesFor(new FakeEntry(['title' => 'عنوان', 'title_ar' => 'عنوان']), $map));
+        self::assertCount(3, $strategy->alternatesFor(new FakeEntry(['title' => 'Title', 'title_ar' => 'عنوان']), $map));
+    }
+
+    public function test_excluded_paths_emit_no_alternates(): void
+    {
+        $entry = new FakeEntry(['seo_title' => 'English Title', 'seo_title_ar' => 'عنوان']);
+        $at = fn (string $url) => new PrefixLocaleStrategy($this->locales(), new FakeReader(), $url, ['#^blogs?(/|$)#']);
+
+        self::assertSame([], $at('https://example.com/blog/post')->alternatesFor($entry, $this->map()));
+        self::assertSame([], $at('https://example.com/en/blog/post')->forUrl('https://example.com/en/blog/post')->alternatesFor($entry, $this->map()));
+        self::assertCount(3, $at('https://example.com/about')->alternatesFor($entry, $this->map()));
+    }
 }

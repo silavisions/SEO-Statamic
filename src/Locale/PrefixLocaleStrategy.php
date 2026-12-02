@@ -28,12 +28,13 @@ final class PrefixLocaleStrategy implements LocaleStrategy
         private readonly array $locales,
         private readonly ValueReader $reader,
         private readonly ?string $currentUrl = null,
+        private readonly array $excludePaths = [],
     ) {
     }
 
     public function forUrl(?string $url): self
     {
-        return new self($this->locales, $this->reader, $url);
+        return new self($this->locales, $this->reader, $url, $this->excludePaths);
     }
 
     public function name(): string
@@ -51,26 +52,7 @@ final class PrefixLocaleStrategy implements LocaleStrategy
 
     public function current(): string
     {
-        $segments = $this->segments($this->path());
-
-        // Longest prefix wins, so a two-segment prefix like "en/uk" is not
-        // shadowed by "en".
-        $best = null;
-        $bestLength = -1;
-
-        foreach ($this->locales as $locale => $config) {
-            $prefix = $this->segments((string) ($config['prefix'] ?? ''));
-            $length = count($prefix);
-
-            if ($length === 0) {
-                continue;
-            }
-
-            if ($length <= count($segments) && array_slice($segments, 0, $length) === $prefix && $length > $bestLength) {
-                $best = (string) $locale;
-                $bestLength = $length;
-            }
-        }
+        $best = $this->matchedPrefix()['locale'];
 
         if ($best !== null) {
             return $best;
@@ -108,6 +90,15 @@ final class PrefixLocaleStrategy implements LocaleStrategy
         }
 
         $base = $this->canonicalPath();
+
+        // silaseo.hreflang.exclude_paths: sections that exist in one language
+        // only (elnokhba's blog), matched against the unprefixed path.
+        foreach ($this->excludePaths as $pattern) {
+            if (is_string($pattern) && @preg_match($pattern, ltrim($base, '/')) === 1) {
+                return [];
+            }
+        }
+
         $alternates = [];
 
         foreach ($this->locales as $locale => $config) {
@@ -140,11 +131,17 @@ final class PrefixLocaleStrategy implements LocaleStrategy
 
     public function hasContentFor(object $entry, FieldMap $map, string $locale): bool
     {
+        // `translated_if`: a pattern the title must match to count as this
+        // language, for content whose untranslated pages still carry the other
+        // language's text in this language's field (elnokhba: an Arabic `title`
+        // on a page never translated to English, '/^[^\p{Arabic}]+$/u').
+        $pattern = $this->locales[$locale]['translated_if'] ?? null;
+
         foreach ($map->candidates('title', $locale) as $handle) {
             $value = $this->reader->read($entry, $handle);
 
             if (is_string($value) && trim($value) !== '') {
-                return true;
+                return ! is_string($pattern) || $pattern === '' || @preg_match($pattern, trim($value)) === 1;
             }
         }
 
@@ -166,14 +163,39 @@ final class PrefixLocaleStrategy implements LocaleStrategy
     private function canonicalPath(): string
     {
         $segments = $this->segments($this->path());
-        $current = $this->current();
-        $prefix = $this->segments((string) ($this->locales[$current]['prefix'] ?? ''));
 
-        if ($prefix !== [] && array_slice($segments, 0, count($prefix)) === $prefix) {
-            $segments = array_slice($segments, count($prefix));
+        return '/' . implode('/', array_slice($segments, $this->matchedPrefix()['length']));
+    }
+
+    /**
+     * The locale whose prefix -- or one of its `aliases` -- the path starts with;
+     * longest match wins, so "en/uk" is not shadowed by "en". An alias is another
+     * address of the same language (elnokhba serves Arabic at / and also at /ar/):
+     * its pages link the language's main URLs, never /en/ar/...
+     *
+     * @return array{locale: ?string, length: int}
+     */
+    private function matchedPrefix(): array
+    {
+        $segments = $this->segments($this->path());
+        $best = null;
+        $bestLength = 0;
+
+        foreach ($this->locales as $locale => $config) {
+            $prefixes = [(string) ($config['prefix'] ?? ''), ...array_map('strval', (array) ($config['aliases'] ?? []))];
+
+            foreach ($prefixes as $candidate) {
+                $prefix = $this->segments($candidate);
+                $length = count($prefix);
+
+                if ($length > 0 && $length <= count($segments) && array_slice($segments, 0, $length) === $prefix && $length > $bestLength) {
+                    $best = (string) $locale;
+                    $bestLength = $length;
+                }
+            }
         }
 
-        return '/' . implode('/', $segments);
+        return ['locale' => $best, 'length' => $bestLength];
     }
 
     private function origin(): string

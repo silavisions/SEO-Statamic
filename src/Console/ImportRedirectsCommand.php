@@ -144,9 +144,23 @@ final class ImportRedirectsCommand extends Command
         $value = $this->globalValues($handle)[$field] ?? null;
         $rows = [];
 
+        // A single URL, a list of URLs, or grid rows ({url: ..., enabled: ...}),
+        // e.g. elnokhba's "Spam URLs" global.
         foreach (is_array($value) ? $value : [$value] as $url) {
+            if (is_array($url)) {
+                if (array_key_exists('enabled', $url) && $url['enabled'] === false) {
+                    continue;
+                }
+                $url = $url['url'] ?? self::first($url, self::FROM);
+            }
+
             if (is_string($url) && trim($url) !== '') {
-                $rows[] = ['from' => self::path($url), 'to' => '', 'status' => 410];
+                // A full URL of this site is matched by its path.
+                $path = preg_match('#^https?://#i', trim($url)) ? (string) parse_url(trim($url), PHP_URL_PATH) : $url;
+
+                if (trim($path, '/') !== '') {
+                    $rows[] = ['from' => self::path($path), 'to' => '', 'status' => 410];
+                }
             }
         }
 

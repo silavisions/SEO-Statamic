@@ -41,6 +41,7 @@ final class HreflangTest extends HeadTestCase
             Entry::make()->collection('services')->locale('en')->origin($origin->id())->slug($slug)->data($en)->save();
         };
         $pair('design', ['title' => 'تصميم'], ['title' => 'Design']);
+        $pair('hidden', ['title' => 'مخفي', 'seo_noindex' => true], ['title' => 'Hidden', 'seo_noindex' => true]);
         $pair('draft-translation', ['title' => 'صفحة'], []); // English created, never translated
         $pair('home', ['title' => 'الرئيسية'], ['title' => 'Home']);
         Stache::clear();
@@ -86,5 +87,17 @@ final class HreflangTest extends HeadTestCase
             ['en' => 'http://localhost/en', 'ar' => 'http://localhost/ar', 'x-default' => 'http://localhost/en'],
             $this->alternates('/en/home'),
         );
+    }
+
+    public function test_a_page_noindexed_in_its_own_right_links_no_translations(): void
+    {
+        self::assertSame([], $this->alternates('/ar/hidden'));
+    }
+
+    public function test_a_language_kept_out_as_a_whole_keeps_its_alternates(): void
+    {
+        config(['silaseo.indexing.noindex_locales' => ['en']]);
+
+        self::assertArrayHasKey('ar-EG', $this->alternates('/en/design'));
     }
 }

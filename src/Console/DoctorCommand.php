@@ -153,17 +153,24 @@ final class DoctorCommand extends Command
                 continue;
             }
             $source = (string) file_get_contents($path);
-            // The directive, the component, the Antlers tag, or MetaService::headTag() called directly.
-            if (preg_match('/@seoHead|<x-seo-head|\{\{\s*seo(:head)?\s*\}\}|->headTag\(\)/', $source)) {
+            // The directive, the component, the Antlers tag, or MetaService's
+            // headTag()/head() called directly (a layout that prints the tracking
+            // scripts elsewhere uses head()).
+            if (preg_match('/@seoHead|<x-seo-head|\{\{\s*seo(:head)?\s*\}\}|->headTag\(\)/', $source)
+                || (preg_match('/->head\(\)/', $source) && preg_match('/MetaService|seo\(\)/', $source))) {
                 $uses++;
             } elseif (preg_match('/<head[\s>]/i', $source) && preg_match('/<title|rel=["\']canonical|name=["\']description/i', $source)) {
                 $ownHeads[] = ltrim(str_replace($views, '', $path), '\\/');
             }
         }
 
-        $uses > 0
-            ? $this->ok("the SEO head is rendered in {$uses} view(s)")
-            : $this->error('no view renders the SEO head (@seoHead / <x-seo-head /> / {{ seo }})');
+        if ((bool) config('silaseo.headless', false)) {
+            $this->ok('headless: the frontend renders the head from GraphQL');
+        } else {
+            $uses > 0
+                ? $this->ok("the SEO head is rendered in {$uses} view(s)")
+                : $this->error('no view renders the SEO head (@seoHead / <x-seo-head /> / {{ seo }})');
+        }
 
         foreach ($ownHeads as $view) {
             $this->warn("{$view}: builds its own <head> with SEO tags, bypassing the package");

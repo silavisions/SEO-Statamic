@@ -232,4 +232,42 @@ final class FieldResolutionTest extends TestCase
             self::assertContains($handle, $all);
         }
     }
+
+    public function test_locale_fallbacks_are_read_literally_for_their_language_only(): void
+    {
+        // elnokhba: entry title in `title` (English) and `title_ar` (Arabic), SEO
+        // fields in `seo_title` (Arabic) and `seo_title_en` (English).
+        $map = FieldMap::fromArray([
+            'suffixes' => ['ar' => '', 'en' => '_en'],
+            'suffixable' => ['title'],
+            'fields' => ['title' => 'seo_title'],
+            'locale_fallbacks' => ['title' => ['ar' => ['title_ar'], 'en' => ['title']]],
+        ]);
+
+        self::assertSame(['seo_title', 'title_ar'], $map->candidates('title', 'ar'));
+        self::assertSame(['seo_title_en', 'title', 'seo_title'], $map->candidates('title', 'en'));
+        self::assertSame(['seo_title'], $map->candidates('title', 'fr'));
+    }
+
+    public function test_a_strict_locale_never_borrows_the_other_languages_bare_value(): void
+    {
+        $map = FieldMap::fromArray([
+            'suffixes' => ['ar' => '', 'en' => '_en'],
+            'suffixable' => ['description'],
+            'fields' => ['description' => 'seo_description'],
+            'strict_locales' => ['en'],
+        ]);
+
+        self::assertSame(['seo_description_en'], $map->candidates('description', 'en'));
+        self::assertSame(['seo_description'], $map->candidates('description', 'ar'));
+    }
+
+    public function test_a_code_field_value_is_read_as_its_code(): void
+    {
+        // Statamic's `code` fieldtype stores ['code' => ..., 'mode' => ...].
+        $map = FieldMap::fromArray(['fields' => ['schema_json' => 'seo_schema_json']]);
+        $entry = new FakeEntry(['seo_schema_json' => ['code' => '{"@type":"FAQPage"}', 'mode' => 'javascript']]);
+
+        self::assertSame('{"@type":"FAQPage"}', $this->resolver($map, $entry, 'en')->string($entry, 'schema_json', 'en'));
+    }
 }

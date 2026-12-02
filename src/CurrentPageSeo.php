@@ -68,10 +68,28 @@ final class CurrentPageSeo
             $locale = null;
         }
 
-        $robots = IndexingPolicy::fromConfig()->robotsFor(request()->path(), $locale);
+        $policy = IndexingPolicy::fromConfig();
+
+        // Whether the page itself is noindex (its toggle, the template), read
+        // before the language policy below adds its own noindex.
+        try {
+            $pageNoindex = in_array('noindex', $seo->resolveContext()->robots, true);
+        } catch (Throwable) {
+            $pageNoindex = false;
+        }
+
+        $robots = $policy->robotsFor(request()->path(), $locale);
 
         if ($robots !== null) {
             $seo->robots($robots);
+        }
+
+        // A page kept out of search engines in its own right (its toggle, the
+        // template, a forced path) links no translations: hreflang there only
+        // advertises URLs that should not rank. A language kept out as a whole
+        // (noindex_locales) keeps them, so it is paired the day it opens.
+        if ($pageNoindex || $policy->pathIsForced(request()->path())) {
+            $seo->withoutAlternates();
         }
     }
 
@@ -86,7 +104,7 @@ final class CurrentPageSeo
         try {
             $content = app()->bound(Cascade::class) ? app(Cascade::class)->content() : null;
 
-            if (! $content instanceof EntryContract && app()->bound('request')) {
+            if (! $content instanceof EntryContract && app()->bound('request') && self::servedByLaravelRoute()) {
                 $site = Site::current();
                 $uri = self::siteRelativeUri('/' . ltrim(rawurldecode(request()->path()), '/'), (string) $site->url());
 
@@ -104,6 +122,29 @@ final class CurrentPageSeo
         }
 
         return method_exists($content, 'status') && $content->status() !== 'published' ? null : $content;
+    }
+
+    /**
+     * Whether the page comes from a Laravel route of the project. When Statamic's
+     * own frontend route served the request and gave the cascade no entry, it
+     * decided there is no page here (a 404, an entry it would not show), so the
+     * entry at the address is not borrowed for the error page's head.
+     */
+    private static function servedByLaravelRoute(): bool
+    {
+        try {
+            $route = request()->route();
+        } catch (Throwable) {
+            return false;
+        }
+
+        if ($route === null || ! method_exists($route, 'getActionName')) {
+            return false;
+        }
+
+        $controller = explode('@', (string) $route->getActionName())[0];
+
+        return ! (class_exists($controller) && is_a($controller, \Statamic\Http\Controllers\FrontendController::class, true));
     }
 
     /**

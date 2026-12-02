@@ -88,4 +88,20 @@ final class ImportRedirectsTest extends IntegrationTestCase
 
         $this->get('/' . rawurlencode('kids-pro-camp'))->assertStatus(301)->assertRedirect('http://localhost/kids-english-program');
     }
+
+    public function test_gone_urls_can_be_grid_rows(): void
+    {
+        // elnokhba's "Spam URLs" global: absolute URLs in grid rows.
+        $this->global('spam_urls', ['spam_urls' => [
+            ['id' => 's1', 'url' => 'https://example.com/168สล็อตpg/', 'enabled' => true],
+            ['id' => 's2', 'url' => 'https://example.com/off/', 'enabled' => false],
+        ]]);
+        Stache::clear();
+
+        $this->artisan('silaseo:import-redirects', ['--gone' => ['spam_urls.spam_urls']])->assertSuccessful();
+
+        $rules = $this->rules();
+        self::assertSame(410, $rules['/168สล็อตpg/']['status'] ?? null);
+        self::assertArrayNotHasKey('/off/', $rules);
+    }
 }

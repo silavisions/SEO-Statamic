@@ -36,10 +36,10 @@ final class V6Driver implements StatamicGateway
 
         return [
             'fields' => [
-                'seo_title' => $resolver?->string($entry, 'title', $locale) ?? $this->raw($entry, 'seo_title'),
-                'seo_description' => $resolver?->string($entry, 'description', $locale) ?? $this->raw($entry, 'seo_description'),
-                'seo_canonical' => $resolver?->string($entry, 'canonical', $locale) ?? $this->raw($entry, 'seo_canonical'),
-                'seo_image' => $resolver?->assetUrl($entry, 'image', $locale) ?? $this->assetUrl($entry, 'seo_image'),
+                'seo_title' => ($resolver !== null ? $resolver->string($entry, 'title', $locale) : $this->raw($entry, 'seo_title')),
+                'seo_description' => ($resolver !== null ? $resolver->string($entry, 'description', $locale) : $this->raw($entry, 'seo_description')),
+                'seo_canonical' => ($resolver !== null ? $resolver->string($entry, 'canonical', $locale) : $this->raw($entry, 'seo_canonical')),
+                'seo_image' => ($resolver !== null ? $resolver->assetUrl($entry, 'image', $locale) : $this->assetUrl($entry, 'seo_image')),
                 // An unmapped robots key is false, never a stray read: a project
                 // without a noindex toggle must not have pages silently deindexed.
                 'noindex' => $resolver !== null
@@ -48,11 +48,11 @@ final class V6Driver implements StatamicGateway
                 'nofollow' => $resolver !== null
                     ? $resolver->bool($entry, 'nofollow', $locale)
                     : (bool) $this->raw($entry, 'seo_nofollow'),
-                'schema_json' => $resolver?->string($entry, 'schema_json', $locale) ?? $this->raw($entry, 'seo_schema_json'),
+                'schema_json' => ($resolver !== null ? $resolver->string($entry, 'schema_json', $locale) : $this->raw($entry, 'seo_schema_json')),
                 'legacy_meta' => $resolver?->legacyMeta($entry, $locale),
             ],
             'context' => [
-                'fallback_title' => $resolver?->string($entry, 'title', $locale) ?? $this->raw($entry, 'title'),
+                'fallback_title' => ($resolver !== null ? $resolver->string($entry, 'title', $locale) : $this->raw($entry, 'title')),
                 // The clean content title for the schema headline/name. Read raw
                 // (not through the resolver, whose `title` key prefers seo_title)
                 // so a "%title% | Brand" SEO title never lands in structured data.
@@ -69,7 +69,7 @@ final class V6Driver implements StatamicGateway
                 // strategy's locale is the site HANDLE ("default", "english").
                 'in_language' => $this->language($locale),
                 'schema_type' => $this->firstFilled(
-                    $resolver?->string($entry, 'schema_type', $locale) ?? $this->raw($entry, 'seo_schema_type'),
+                    ($resolver !== null ? $resolver->string($entry, 'schema_type', $locale) : $this->raw($entry, 'seo_schema_type')),
                     $schemaType,
                 ),
                 'date_published' => $this->isoDate($this->raw($entry, 'published_on')),

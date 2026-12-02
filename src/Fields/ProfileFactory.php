@@ -41,12 +41,24 @@ final class ProfileFactory
 
         return match ($this->map()->localeStrategy()) {
             'prefix' => count($locales) >= 2
-                ? new PrefixLocaleStrategy($locales, $reader)
+                ? new PrefixLocaleStrategy($locales, $reader, null, self::hreflangExcludePaths())
                 : new SingleSiteLocaleStrategy($this->fallbackLocale()),
             'multisite' => new MultisiteLocaleStrategy(),
             'session' => new SessionLocaleStrategy(array_map(strval(...), array_keys($locales))),
             default => new SingleSiteLocaleStrategy($this->fallbackLocale()),
         };
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function hreflangExcludePaths(): array
+    {
+        try {
+            return array_values(array_filter((array) config('silaseo.hreflang.exclude_paths', []), 'is_string'));
+        } catch (\Throwable) {
+            return [];
+        }
     }
 
     public function resolver(ValueReader $reader): FieldResolver

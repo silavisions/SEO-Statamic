@@ -439,6 +439,15 @@ Three strategies replace the single-multisite assumption:
   The sitemap lists each page once per language (`/about`, `/en/about`), cross-linked with
   the same hreflang set as the page head; `noindex_locales`, `noindex_paths` and
   `sitemap.exclude_paths` apply to each language URL.
+  A language can also answer under `aliases` (Arabic at `/` and `/ar/`): its pages link the
+  main URLs. `translated_if` is a pattern a page's title must match to count as translated
+  (e.g. `'/^[^\p{Arabic}]+$/u'` for English), and `silaseo.hreflang.exclude_paths` lists
+  sections that exist in one language only.
+- Field profiles: `locale_fallbacks` adds per-language handles read as written (an English
+  `title` beside an Arabic `title_ar`), and `strict_locales` stops a language from borrowing
+  another language's bare value when its own twin is blank.
+- Headless sites set `silaseo.headless` (the frontend renders the head from GraphQL); sites
+  with several asset containers set `silaseo.statamic.asset_container`.
 hreflang options (`silaseo.hreflang`): `codes` = `locale` (en-US) or `language` (en), and
 `x_default` = the site handle whose URL is x-default. On multisite, a localization that was
 never translated (no title of its own) is not advertised, and the `home` page points at the
