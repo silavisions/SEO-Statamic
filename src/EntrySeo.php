@@ -28,6 +28,13 @@ final class EntrySeo
     {
         $this->seo->mark(self::MARK);
 
+        // A structured collection hands out a Page that forwards most calls to its
+        // entry through __call, which method_exists() cannot see: localizations,
+        // and so every hreflang alternate, went missing. Work on the entry itself.
+        if (is_a($entry, 'Statamic\Structures\Page') && method_exists($entry, 'entry') && is_object($entry->entry())) {
+            $entry = $entry->entry();
+        }
+
         $data = $this->gateway->extract($entry, $schemaType);
 
         $this->seo->for($this->mapper->toPayload($data['fields'], $data['context']));
