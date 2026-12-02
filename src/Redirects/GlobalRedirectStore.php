@@ -184,9 +184,21 @@ final class GlobalRedirectStore
     /**
      * @return array<string,mixed>
      */
+    /**
+     * Redirects belong to the whole domain, not to a language: they are saved on
+     * the default site (save()), so they are read from it too. Reading the current
+     * site's settings left every other site of a multisite without them whenever
+     * its localization does not inherit from the default one.
+     */
     private function global(): array
     {
-        return SettingsGlobal::values();
+        try {
+            $localized = GlobalSet::find(SettingsGlobal::HANDLE)?->in(Site::default()->handle());
+
+            return $localized ? (array) $localized->values()->all() : [];
+        } catch (Throwable) {
+            return SettingsGlobal::values();
+        }
     }
 
     private function normalize(string $path): string
