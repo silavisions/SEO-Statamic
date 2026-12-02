@@ -87,8 +87,13 @@ final class CurrentPageSeo
             $content = app()->bound(Cascade::class) ? app(Cascade::class)->content() : null;
 
             if (! $content instanceof EntryContract && app()->bound('request')) {
-                $uri = '/' . ltrim(rawurldecode(request()->path()), '/');
-                $content = Entry::findByUri($uri, Site::current()->handle());
+                $site = Site::current();
+                $uri = self::siteRelativeUri('/' . ltrim(rawurldecode(request()->path()), '/'), (string) $site->url());
+
+                // A site root served by a Laravel route takes its SEO from the
+                // site's `home` entry, the page the sitemap lists at that root.
+                $content = Entry::findByUri($uri, $site->handle())
+                    ?? ($uri === '/' ? Entry::findByUri('/home', $site->handle()) : null);
             }
         } catch (Throwable) {
             return null;
@@ -99,6 +104,21 @@ final class CurrentPageSeo
         }
 
         return method_exists($content, 'status') && $content->status() !== 'published' ? null : $content;
+    }
+
+    /**
+     * The request path as an entry URI of the site: a multisite whose sites live
+     * under /ar/ and /en/ stores /about-us, not /ar/about-us.
+     */
+    public static function siteRelativeUri(string $path, string $siteUrl): string
+    {
+        $prefix = rtrim((string) parse_url($siteUrl, PHP_URL_PATH), '/');
+
+        if ($prefix === '' || ($path !== $prefix && ! str_starts_with($path, $prefix . '/'))) {
+            return $path;
+        }
+
+        return substr($path, strlen($prefix)) ?: '/';
     }
 
     private function schemaTypeFor(EntryContract $entry): string
