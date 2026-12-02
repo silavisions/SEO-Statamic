@@ -112,6 +112,18 @@ final class DoctorCommand extends Command
             return;
         }
 
+        $configured = config('silaseo.statamic.asset_container');
+
+        if (count($containers) > 1) {
+            if (! is_string($configured) || $configured === '') {
+                $this->error('several asset containers and no silaseo.statamic.asset_container: pages with an SEO image field fail to render');
+            } elseif ($containers->first(static fn ($c) => $c->handle() === $configured) === null) {
+                $this->error("silaseo.statamic.asset_container '{$configured}' is not an asset container");
+            } else {
+                $this->ok("SEO image fields use the '{$configured}' container");
+            }
+        }
+
         foreach ($containers as $container) {
             $fields = $container->blueprint()->fields()->all();
 

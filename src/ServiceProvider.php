@@ -177,6 +177,14 @@ class ServiceProvider extends AddonServiceProvider
         $router->pushMiddlewareToGroup('web', \SilaSeo\Statamic\Http\Middleware\HandleRedirects::class);
         $router->pushMiddlewareToGroup('web', \SilaSeo\Statamic\Http\Middleware\LogNotFound::class);
 
+        // The package's image fields take the project's asset container
+        // (silaseo.statamic.asset_container) on sites with more than one.
+        Event::listen(array_values(array_filter([
+            \Statamic\Events\EntryBlueprintFound::class,
+            \Statamic\Events\TermBlueprintFound::class,
+            \Statamic\Events\GlobalVariablesBlueprintFound::class,
+        ], 'class_exists')), \SilaSeo\Statamic\Fields\AssetContainerConfig::class . '@handle');
+
         Event::listen([EntrySaved::class, EntryDeleted::class], static function (): void {
             EntryLinkCorpus::flush();
             \SilaSeo\Statamic\Http\Controllers\SitemapController::flush();

@@ -14,6 +14,9 @@ site with `composer update`.
 3. In every public collection blueprint, replace `- import: seo` with
    `- import: 'silaseo::seo'`, then delete `resources/fieldsets/seo.yaml` (the published
    copy). Field handles are unchanged, so no content changes.
+   On a site with more than one asset container, set `SILASEO_ASSET_CONTAINER` (or
+   `silaseo.statamic.asset_container`) to the images container: the imported image fields
+   cannot name one, and Statamic refuses to render them otherwise.
 4. In the layout, keep only `@seoHead` / `<x-seo-head />` / `{{ seo }}`. Calls to
    `silaseo_settings()` and `silaseo_entry($page)` can be removed (they still work and still
    win, but are no longer needed). If you passed a schema type to `silaseo_entry()`, move it

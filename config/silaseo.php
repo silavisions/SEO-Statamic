@@ -276,6 +276,16 @@ return [
 
         /*
         |----------------------------------------------------------------------
+        | Statamic: asset container of the SEO image fields
+        |----------------------------------------------------------------------
+        | The container the share image, default share image and logo pick from.
+        | Needed only on a site with more than one container: without it Statamic
+        | cannot tell which one, and every page with such a field fails to render.
+        */
+        'asset_container' => env('SILASEO_ASSET_CONTAINER'),
+
+        /*
+        |----------------------------------------------------------------------
         | Statamic: automatic head
         |----------------------------------------------------------------------
         | Right before @seoHead / {{ seo }} renders, the package applies the SEO
