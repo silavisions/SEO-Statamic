@@ -118,7 +118,19 @@ final class RegexContentParser implements ContentParser
             return null;
         }
 
-        return $m[2] !== '' ? $m[2] : ($m[3] !== '' ? $m[3] : ($m[4] ?? ''));
+        // PCRE drops trailing groups that did not take part in the match, so an
+        // empty quoted value (alt="") leaves no $m[3] or $m[4] at all.
+        $quoted = $m[1][0] ?? '';
+
+        if ($quoted === '"') {
+            return $m[2] ?? '';
+        }
+
+        if ($quoted === "'") {
+            return $m[3] ?? '';
+        }
+
+        return $m[4] ?? '';
     }
 
     private function isNonPageLink(string $href): bool
