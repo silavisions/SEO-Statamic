@@ -9,6 +9,7 @@ use SilaSeo\Core\Schema\Types\Blog;
 use SilaSeo\Core\Schema\Types\BlogPosting;
 use SilaSeo\Core\Schema\Types\BreadcrumbList;
 use SilaSeo\Core\Schema\Types\Course;
+use SilaSeo\Statamic\Schema\LegacyMeta;
 use SilaSeo\Statamic\Schema\RawMetaParser;
 
 /**
@@ -267,46 +268,11 @@ final class EntryMapper
     }
 
     /**
-     * Keys the head already renders from structured fields. A copy of one in the
-     * hand-written markup is used only to fill a gap, never printed twice.
-     */
-    private const RENDERED_META = [
-        'description', 'robots', 'viewport', 'charset',
-        'og:title', 'og:description', 'og:url', 'og:type', 'og:image', 'og:locale', 'og:site_name',
-        'twitter:card', 'twitter:title', 'twitter:description', 'twitter:image', 'twitter:site',
-    ];
-
-    /**
-     * What a project's hand-written meta field (`legacy_meta` in the profile)
-     * still contributes once structured fields exist: values that fill gaps, its
-     * JSON-LD, and the remaining meta tags. Loose text -- a pasted keyword list,
-     * a stray sentence -- is dropped; it was being printed into <head> as is.
-     *
      * @return array{description: string|null, image: string|null, robots: list<string>, schema: list<array<string,mixed>>, meta: list<array{key: string, content: string, property: bool}>}
      */
     private function legacy(mixed $raw): array
     {
-        $parsed = $this->rawMeta->parse(is_string($raw) || $raw instanceof \Stringable ? (string) $raw : null);
-
-        $legacy = ['description' => null, 'image' => null, 'robots' => [], 'schema' => $parsed['schema'], 'meta' => []];
-
-        foreach ($parsed['meta'] as $tag) {
-            $key = strtolower($tag['key']);
-
-            if ($key === 'description' || $key === 'og:description') {
-                $legacy['description'] ??= $tag['content'];
-            } elseif ($key === 'og:image' || $key === 'twitter:image') {
-                $legacy['image'] ??= preg_match('#^https?://#i', $tag['content']) ? $tag['content'] : null;
-            } elseif ($key === 'robots') {
-                $legacy['robots'] = array_map(static fn (string $t): string => strtolower(trim($t)), explode(',', $tag['content']));
-            }
-
-            if (! in_array($key, self::RENDERED_META, true)) {
-                $legacy['meta'][] = $tag;
-            }
-        }
-
-        return $legacy;
+        return (new LegacyMeta($this->rawMeta))->read($raw);
     }
 
     /**

@@ -41,6 +41,7 @@ class ServiceProvider extends AddonServiceProvider
         Console\InstallCommand::class,
         Console\DoctorCommand::class,
         Console\ImportRedirectsCommand::class,
+        Console\MigrateFieldsCommand::class,
     ];
 
     /**

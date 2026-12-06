@@ -97,3 +97,32 @@ route shows one **SEO** tab in the Control Panel, with the SEO Analysis panel at
 The analysis now reads an entry's language from its site, so a single-site install (site
 handle `default`) is analysed in the site's language and reads the profile's twins (`_ar`).
 The live Google / social preview reads the same handles as the analysis.
+
+## 3.4: move a site's own field names to the package's
+
+`php artisan silaseo:migrate-fields` moves entry content from the handles a site's profile
+names (`description`, `og_image`, `canonical_link`, `schema_json`, and their `_ar` twins) to
+the package's (`seo_description`, `seo_image`, `seo_canonical`, `seo_schema_json`), in every
+collection that has pages.
+
+- **A dry run by default.** It prints the moves, a table per collection and every entry it
+  would skip or that needs a person's look. Nothing is written without `--apply`.
+- **Backup first.** `--apply` copies each entry file it changes to
+  `storage/app/silaseo/migrations/STAMP/`; `--restore=STAMP` puts them back and clears the
+  Stache.
+- **Nothing is overwritten.** A target that already holds a different value skips the entry.
+- **The page must not change.** For every locale it works out the title, description, image,
+  canonical, robots, schema and extra meta tags with the old profile on the old data and the
+  new profile on the new data; an entry whose head would differ is skipped and reported.
+- **The legacy field** (`meta_tags`): JSON-LD moves to the schema field, a description fills
+  the description field where it was empty, a robots tag becomes the toggles, `keywords` and
+  copies of tags the head already prints are dropped, any other tag stays. Text outside any
+  tag is never printed but stays in place and is reported, for a person to move.
+- **Idempotent.** A second run finds nothing to move.
+
+Options: `--from=PROFILE` (default: the active one), `--to=PROFILE` (default `native`),
+`--drop=KEY` (delete a stray key), `--collection=HANDLE`, `-v` (list every change).
+
+Order on a live site, where editors edit: deploy the profile the dry run prints under
+"Profile to run afterwards" (keeping the old profile under another name for `--from`) and the
+templates that read the new handles, run the dry run, then `--apply`.

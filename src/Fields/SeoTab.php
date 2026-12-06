@@ -255,7 +255,16 @@ final class SeoTab
             return false;
         }
 
-        $collection = Collection::findByHandle(substr($namespace, strlen('collections.')));
+        return self::collectionHasPages(substr($namespace, strlen('collections.')));
+    }
+
+    /**
+     * Whether a collection has pages on the site (a route). Collections without
+     * one hold data -- a quiz, a category -- whose fields are not SEO fields.
+     */
+    public static function collectionHasPages(string $handle): bool
+    {
+        $collection = Collection::findByHandle($handle);
 
         if ($collection === null) {
             return false;
