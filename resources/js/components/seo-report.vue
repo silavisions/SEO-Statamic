@@ -73,7 +73,11 @@ export default {
 
     computed: {
         formValues() {
-            // Statamic 6: FieldtypeMixin exposes the whole publish-form values object.
+            // Statamic 6: the publish form's values come from the injected publish
+            // container (FieldtypeMixin's `publishContainer`); fieldtypes get no
+            // `values` prop, so reading this.values left the preview empty.
+            const container = this.publishContainer;
+            if (container && container.values) return container.values;
             if (this.values) return this.values;
 
             // Statamic 4/5: read them from the reactive Vuex publish store, keyed by the
