@@ -177,6 +177,12 @@ class ServiceProvider extends AddonServiceProvider
         $router->pushMiddlewareToGroup('web', \SilaSeo\Statamic\Http\Middleware\HandleRedirects::class);
         $router->pushMiddlewareToGroup('web', \SilaSeo\Statamic\Http\Middleware\LogNotFound::class);
 
+        // One "SEO" tab in the Control Panel for every collection with pages,
+        // holding the project's own SEO fields plus the SEO Analysis panel.
+        if (class_exists(\Statamic\Events\EntryBlueprintFound::class)) {
+            Event::listen(\Statamic\Events\EntryBlueprintFound::class, \SilaSeo\Statamic\Fields\SeoTab::class . '@handle');
+        }
+
         // The package's image fields take the project's asset container
         // (silaseo.statamic.asset_container) on sites with more than one.
         Event::listen(array_values(array_filter([

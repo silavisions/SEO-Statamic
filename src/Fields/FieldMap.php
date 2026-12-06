@@ -42,6 +42,7 @@ final class FieldMap
      * @param array<string, string>       $suffixes     locale => handle suffix ('' means the bare handle)
      * @param array<string, string>       $defaults     logical key => literal fallback value
      * @param list<string>                $suffixable   logical keys that have per-locale twins
+     * @param array<string, string>       $primaries    logical key => the project's own field (no fallbacks)
      */
     private function __construct(
         private readonly array $handles,
@@ -52,6 +53,7 @@ final class FieldMap
         private readonly string $localeStrategy,
         private readonly array $localeHandles = [],
         private readonly array $strictLocales = [],
+        private readonly array $primaries = [],
     ) {
     }
 
@@ -61,6 +63,7 @@ final class FieldMap
     public static function fromArray(array $profile): self
     {
         $handles = [];
+        $primaries = [];
 
         /** @var array<string, mixed> $fields */
         $fields = is_array($profile['fields'] ?? null) ? $profile['fields'] : [];
@@ -77,6 +80,14 @@ final class FieldMap
             }
 
             $handles[$key] = $ordered;
+
+            // The field the project keeps this meaning in, as opposed to the
+            // content it falls back on (the page title, a hero image).
+            $primary = $fields[$key] ?? null;
+
+            if (is_string($primary) && trim($primary) !== '') {
+                $primaries[$key] = trim($primary);
+            }
         }
 
         $suffixes = [];
@@ -145,6 +156,7 @@ final class FieldMap
             localeStrategy: is_string($profile['locale_strategy'] ?? null) ? $profile['locale_strategy'] : 'multisite',
             localeHandles: $localeHandles,
             strictLocales: $strictLocales,
+            primaries: $primaries,
         );
     }
 
@@ -165,6 +177,27 @@ final class FieldMap
         $this->assertKey($key);
 
         return $this->handles[$key] ?? [];
+    }
+
+    /**
+     * The project's own SEO field for a logical key -- never a fallback such as
+     * the page title. null when the project has no such field.
+     */
+    public function primary(string $key): ?string
+    {
+        $this->assertKey($key);
+
+        return $this->primaries[$key] ?? null;
+    }
+
+    /**
+     * Whether a logical key keeps one value per language in suffixed twins.
+     */
+    public function isSuffixable(string $key): bool
+    {
+        $this->assertKey($key);
+
+        return in_array($key, $this->suffixable, true);
     }
 
     public function has(string $key): bool

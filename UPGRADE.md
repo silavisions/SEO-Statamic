@@ -77,3 +77,23 @@ site with `composer update`.
 
 `import: 'silaseo::seo'` needs v3 installed: on an older version Statamic throws when it
 cannot find the namespace.
+
+## 3.3: one SEO tab on every collection
+
+Nothing to do on a site: after `composer update silaseo/seo`, every collection that has a
+route shows one **SEO** tab in the Control Panel, with the SEO Analysis panel at the end.
+
+- The tab gathers the fields the site's field profile names (`description` on one site,
+  `seo_description` on another), with their language twins (`_ar` / `_en`), the legacy
+  meta field and any other `seo_*` field, from wherever the blueprint kept them.
+- A field the profile maps but a blueprint lacks is added from the package fieldset under
+  the site's own handle. A field the profile leaves `null` is never added.
+- Collections without a route (data shown inside other pages) get no tab.
+- Only the blueprint in memory changes, on Control Panel requests: no blueprint file is
+  written, entry data is untouched (it is stored by handle, not by tab), and the front end,
+  sitemap and GraphQL see the blueprints as the site wrote them.
+- `SILASEO_CP_TAB=false` (`silaseo.statamic.cp_tab`) turns it off, for emergencies.
+
+The analysis now reads an entry's language from its site, so a single-site install (site
+handle `default`) is analysed in the site's language and reads the profile's twins (`_ar`).
+The live Google / social preview reads the same handles as the analysis.

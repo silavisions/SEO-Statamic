@@ -7,6 +7,7 @@ namespace SilaSeo\Statamic\Fieldtypes;
 use SilaSeo\Core\Analysis\ContentAnalyzer;
 use SilaSeo\Statamic\Analysis\EntryAnalysisFactory;
 use SilaSeo\Statamic\Analysis\ReportPresenter;
+use SilaSeo\Statamic\Fields\FieldMap;
 use SilaSeo\Statamic\Support\AssetStrategy;
 use Statamic\Fields\Fieldtype;
 use Throwable;
@@ -47,7 +48,7 @@ class SeoReport extends Fieldtype
     }
 
     /**
-     * @return array{report: array<string,mixed>|null, endpoint: string, link_endpoint: string, locale: string, page_type: string, site_url: string}
+     * @return array{report: array<string,mixed>|null, endpoint: string, link_endpoint: string, locale: string, page_type: string, site_url: string, preview: array{title: list<string>, description: list<string>}}
      */
     public function preload(): array
     {
@@ -60,6 +61,7 @@ class SeoReport extends Fieldtype
             'locale' => 'en',
             'page_type' => 'article',
             'site_url' => rtrim((string) config('app.url'), '/'),
+            'preview' => $this->previewHandles(null),
         ];
 
         $entry = $this->field?->parent();
@@ -67,6 +69,8 @@ class SeoReport extends Fieldtype
         if ($entry === null || ! is_object($entry) || ! method_exists($entry, 'value')) {
             return $meta;
         }
+
+        $meta['preview'] = $this->previewHandles($entry);
 
         // Nothing renders the report when the Vue component cannot load, and a full
         // content analysis runs on every publish-form load. Skip the work.
@@ -83,6 +87,36 @@ class SeoReport extends Fieldtype
         }
 
         return $meta;
+    }
+
+    /**
+     * The form fields the live Google / social preview reads its title and
+     * description from, most specific first: the project's own handles for the
+     * entry's language (seo_title_ar, description), as the analysis reads them.
+     *
+     * @return array{title: list<string>, description: list<string>}
+     */
+    private function previewHandles(?object $entry): array
+    {
+        $fallback = ['title' => ['seo_title', 'title'], 'description' => ['seo_description', 'description']];
+
+        try {
+            $locale = $entry !== null && method_exists($entry, 'locale')
+                ? EntryAnalysisFactory::localeOf($entry)
+                : strtolower((string) \Statamic\Facades\Site::selected()->lang());
+
+            $map = app(FieldMap::class);
+            $preview = [];
+
+            foreach (['title', 'description'] as $key) {
+                $candidates = $map->candidates($key, $locale);
+                $preview[$key] = $candidates !== [] ? $candidates : $fallback[$key];
+            }
+
+            return $preview;
+        } catch (Throwable) {
+            return $fallback;
+        }
     }
 
     public function preProcess($data): mixed

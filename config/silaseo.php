@@ -216,6 +216,14 @@ return [
 
         'profile' => env('SILASEO_PROFILE', 'native'),
 
+        /*
+        | One "SEO" tab in the Control Panel on every collection that has pages,
+        | gathering the profile's fields and the SEO Analysis panel. Changes the
+        | blueprint in memory only, on Control Panel requests. On by default;
+        | false is an emergency off switch.
+        */
+        'cp_tab' => env('SILASEO_CP_TAB', true),
+
         'profiles' => [
 
             'native' => [

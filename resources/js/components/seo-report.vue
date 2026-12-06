@@ -89,10 +89,10 @@ export default {
             return (this.meta.locale || '').slice(0, 2) === 'ar';
         },
         previewTitle() {
-            return this.formValues.seo_title || this.formValues.title || '';
+            return this.firstFilled('title', ['seo_title', 'title']);
         },
         previewDescription() {
-            return this.formValues.seo_description || this.formValues.description || '';
+            return this.firstFilled('description', ['seo_description', 'description']);
         },
         previewUrl() {
             return (this.meta.site_url || '') + '/' + (this.formValues.slug || '');
@@ -126,6 +126,22 @@ export default {
     },
 
     methods: {
+        // The first non-empty form value among the project's handles for this
+        // field (meta.preview, e.g. seo_title_ar then seo_title then title).
+        firstFilled(key, fallback) {
+            const handles = (this.meta.preview && this.meta.preview[key]) || fallback;
+
+            for (const handle of handles) {
+                const value = this.formValues[handle];
+
+                if (typeof value === 'string' && value.trim() !== '') {
+                    return value;
+                }
+            }
+
+            return '';
+        },
+
         dotColour(status) {
             return { pass: 'green', warn: 'orange', fail: 'red' }[status] || 'gray';
         },

@@ -179,11 +179,35 @@ final class EntryAnalysisFactory
 
     private function locale(object $entry): string
     {
+        return self::localeOf($entry);
+    }
+
+    /**
+     * The language an entry is written in. Statamic's entry locale is a site
+     * handle, which on a single-site install is `default` -- not a language --
+     * so the site's own language is used (Site::lang() exists in Statamic 4-6):
+     * `ar` there, so Arabic text is analysed as Arabic and the profile's `_ar`
+     * twins are read. A handle with no site behind it is used as it is.
+     */
+    public static function localeOf(object $entry): string
+    {
         try {
-            return method_exists($entry, 'locale') ? (string) $entry->locale() : 'en';
+            $handle = method_exists($entry, 'locale') ? (string) $entry->locale() : 'en';
         } catch (Throwable) {
             return 'en';
         }
+
+        try {
+            $lang = \Statamic\Facades\Site::get($handle)?->lang();
+
+            if (is_string($lang) && $lang !== '') {
+                return strtolower($lang);
+            }
+        } catch (Throwable) {
+            // Fall back to the handle.
+        }
+
+        return $handle;
     }
 
     private function body(object $entry): string
