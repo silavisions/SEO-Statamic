@@ -1,0 +1,149 @@
+/*
+ * How a sitemap looks when a person opens it in a browser. Linked from the XML
+ * with <?xml-stylesheet type="text/css"?>; crawlers never read it.
+ *
+ * Plain CSS on the XML elements themselves (no XSLT, which browsers are
+ * removing), so the namespaces below must match the ones SitemapRenderer writes.
+ */
+@namespace s url(http://www.sitemaps.org/schemas/sitemap/0.9);
+@namespace x url(http://www.w3.org/1999/xhtml);
+@namespace i url(http://www.google.com/schemas/sitemap-image/1.1);
+
+s|urlset,
+s|sitemapindex {
+    display: block;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 20px 48px;
+    direction: ltr;
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Tahoma, Arial, sans-serif;
+    color: #1f2937;
+    background: #fff;
+    counter-reset: row;
+}
+
+s|urlset::before,
+s|sitemapindex::before {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 22px;
+    font-weight: 700;
+    color: #111827;
+    content: "XML Sitemap";
+}
+
+s|sitemapindex::before {
+    content: "XML Sitemap Index";
+}
+
+s|urlset::after,
+s|sitemapindex::after {
+    display: block;
+    margin-top: 20px;
+    font-size: 13px;
+    color: #6b7280;
+    content: counter(row) " URLs. This file is read by search engines; this layout is only for people.";
+}
+
+s|sitemapindex::after {
+    content: counter(row) " sitemaps. Open one to see its pages.";
+}
+
+s|url,
+s|sitemap {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr) 7.5rem;
+    column-gap: 12px;
+    align-items: baseline;
+    padding: 10px 12px;
+    border-bottom: 1px solid #e5e7eb;
+    counter-increment: row;
+}
+
+s|url:nth-of-type(odd),
+s|sitemap:nth-of-type(odd) {
+    background: #f9fafb;
+}
+
+s|url::before,
+s|sitemap::before {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 12px;
+    color: #9ca3af;
+    content: counter(row);
+}
+
+s|loc {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+    color: #1d4ed8;
+}
+
+/* The date only: the timestamp's first ten characters in a monospace font. */
+s|lastmod {
+    display: block;
+    grid-column: 3;
+    grid-row: 1;
+    width: 10ch;
+    overflow: hidden;
+    white-space: nowrap;
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+    color: #6b7280;
+}
+
+/* hreflang alternates: the language as a tag, then its address. */
+x|link {
+    display: block !important;
+    grid-column: 2 / 4;
+    margin-top: 2px;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+x|link::before {
+    display: inline-block;
+    min-width: 5.5em;
+    margin-right: 8px;
+    padding: 0 6px;
+    border-radius: 4px;
+    background: #eef2ff;
+    font-weight: 600;
+    text-align: center;
+    color: #4338ca;
+    content: attr(hreflang);
+}
+
+x|link::after {
+    content: attr(href);
+}
+
+i|image {
+    display: block;
+    grid-column: 2 / 4;
+    margin-top: 2px;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+i|image::before {
+    display: inline-block;
+    min-width: 5.5em;
+    margin-right: 8px;
+    padding: 0 6px;
+    border-radius: 4px;
+    background: #ecfdf5;
+    font-weight: 600;
+    text-align: center;
+    color: #047857;
+    content: "image";
+}
+
+i|loc {
+    display: inline;
+}

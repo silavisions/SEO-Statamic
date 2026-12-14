@@ -50,6 +50,19 @@ final class PrefixLocaleStrategy implements LocaleStrategy
         return array_map(strval(...), array_keys($this->locales));
     }
 
+    /**
+     * The URL prefix of a locale, without slashes: '' for the language that owns
+     * the site root, null for a locale this site does not have.
+     */
+    public function prefixFor(string $locale): ?string
+    {
+        if (! array_key_exists($locale, $this->locales)) {
+            return null;
+        }
+
+        return implode('/', $this->segments((string) ($this->locales[$locale]['prefix'] ?? '')));
+    }
+
     public function current(): string
     {
         $best = $this->matchedPrefix()['locale'];

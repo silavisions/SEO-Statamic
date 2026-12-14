@@ -204,8 +204,14 @@ editor does:
 'indexing' => [
     'noindex_paths'   => ['#^thank-?you#i', '#^checkout(/|$)#i'], // "noindex, nofollow", no sitemap, no IndexNow
     'noindex_locales' => [],                                     // e.g. ['en']: "noindex, follow"
+    'noindex_untranslated' => false,                             // prefix sites: see below
 ],
 ```
+
+`noindex_untranslated` (prefix-locale sites): a page opened under a prefixed language it was
+never translated into -- the same `translated_if` test that leaves it out of that language's
+hreflang and sitemap -- is "noindex, follow" instead of ranking as a copy of the default
+language. The unprefixed language is never affected.
 
 Patterns match the decoded path without its leading slash, on entries and plain Laravel
 routes alike. They are applied last, so neither the entry nor the page can switch them off.
@@ -317,6 +323,7 @@ another sitemap package):
 'sitemap' => [
     'enabled' => true,
     'split' => true,          // /sitemap.xml = index of /sitemaps/{site}.xml (one per language)
+    'stylesheet' => false,    // true: link a CSS table layout for people (/sitemaps/style)
     'sites' => [],            // limit to these site handles
     'collections' => [],      // limit to these collections (empty = all with a route)
     'taxonomies' => ['tags'], // add these taxonomies' term pages
@@ -330,6 +337,15 @@ a redirect entry, not taken over by a CP redirect, and not pointing their canoni
 elsewhere. Alternates use the site language as `hreflang`, images come from the share-image
 field. The XML is cached per host and rebuilt after any entry save, page-tree move or SEO
 Settings save. Remove a static `public/sitemap.xml` (the doctor warns about it).
+
+On one site whose languages are URL prefixes, `split` gives one sitemap per language
+(`/sitemaps/ar.xml`, `/sitemaps/en.xml`); a language in `indexing.noindex_locales` gets none
+until it opens.
+
+In a browser, Chrome shows a sitemap as an XML tree only while it holds no XHTML element: its
+hreflang `<xhtml:link>`s make it print the bare text instead. For the tree, set
+`hreflang.enabled` to false (the page heads keep their hreflang); for a styled table, set
+`stylesheet` to true. It is CSS, not XSLT, which browsers are removing.
 
 ---
 

@@ -125,10 +125,16 @@ return [
     |
     | `noindex_locales`: locales kept out of search engines entirely (site
     | handles on multisite, locale keys otherwise), e.g. ['en'].
+    |
+    | `noindex_untranslated` (prefix-locale sites): a page opened under a
+    | prefixed language it was never translated into -- the test that also
+    | leaves it out of that language's hreflang and sitemap -- is "noindex,
+    | follow", instead of ranking as a copy of the default language.
     */
     'indexing' => [
         'noindex_paths' => [],
         'noindex_locales' => [],
+        'noindex_untranslated' => false,
     ],
 
     /*
@@ -150,8 +156,16 @@ return [
         'enabled' => false,
         'sites' => [],
         // true: /sitemap.xml becomes an index of one sitemap per site at
-        // /sitemaps/{site}.xml (one per language on a multisite).
+        // /sitemaps/{site}.xml (one per language on a multisite), or, on one
+        // site whose languages are URL prefixes, one per language at
+        // /sitemaps/{locale}.xml (/sitemaps/ar.xml, /sitemaps/en.xml). A locale
+        // in indexing.noindex_locales gets no sitemap until it opens.
         'split' => false,
+        // Opt-in: link a CSS stylesheet (served at /sitemaps/style) so the
+        // sitemap reads as a table in a browser. Off, a browser shows its own
+        // XML tree -- unless the sitemap carries hreflang <xhtml:link>s, which
+        // make Chrome print the bare text instead. Crawlers ignore it.
+        'stylesheet' => false,
         // Collections whose entries are listed; empty = every collection with a route.
         'collections' => [],
         // Taxonomies whose term pages are listed (only those with a term template).

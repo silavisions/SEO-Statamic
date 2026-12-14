@@ -98,6 +98,19 @@ The analysis now reads an entry's language from its site, so a single-site insta
 handle `default`) is analysed in the site's language and reads the profile's twins (`_ar`).
 The live Google / social preview reads the same handles as the analysis.
 
+## 3.5: one sitemap per language on prefix sites
+
+Nothing changes until a site opts in.
+
+- `sitemap.split` on a single site whose languages are URL prefixes now gives one sitemap
+  per language, `/sitemaps/{locale}.xml`, instead of one for the whole site. A language in
+  `indexing.noindex_locales` is left out of the index (and its sitemap answers 404) until it
+  opens.
+- `indexing.noindex_untranslated` (default false): on such a site, a page viewed under a
+  prefixed language it has no translation for is "noindex, follow".
+- `sitemap.stylesheet` (default false): links a CSS layout, served at `/sitemaps/style` (no
+  `.css` extension, which web servers often answer themselves).
+
 ## 3.4: move a site's own field names to the package's
 
 `php artisan silaseo:migrate-fields` moves entry content from the handles a site's profile

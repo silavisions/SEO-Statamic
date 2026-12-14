@@ -37,16 +37,17 @@ final class SitemapSource
     private ?RedirectResolver $redirects = null;
 
     /**
-     * The sitemap's URLs, or only one site's when $site is given (its hreflang
-     * alternates still point at the other sites).
+     * The sitemap's URLs, or only one site's when $site is given, or -- on a
+     * prefix-locale site -- only one language's when $locale is given (its
+     * hreflang alternates still point at the other sites / languages).
      *
      * @return list<SitemapUrl>
      */
-    public function urls(?string $site = null): array
+    public function urls(?string $site = null, ?string $locale = null): array
     {
         /** @var array<string,array<string,string>> $groups origin id => (hreflang => url) */
         $groups = [];
-        /** @var list<array{url:string,group:string,lastmod:?string,images:list<string>}> $items */
+        /** @var list<array{site:?string,locale:?string,url:string,group:string,lastmod:?string,images:list<string>}> $items */
         $items = [];
 
         /** @var list<string> $allowedSites empty = every site */
@@ -78,6 +79,7 @@ final class SitemapSource
                 foreach ($prefixed['urls'] as $localeUrl) {
                     $items[] = [
                         'site' => $handle,
+                        'locale' => $this->urlLocale($localeUrl),
                         'url' => $localeUrl,
                         'group' => $group . '#prefix',
                         'lastmod' => $this->lastmod($entry),
@@ -92,6 +94,7 @@ final class SitemapSource
 
             $items[] = [
                 'site' => $handle,
+                'locale' => null,
                 'url' => $url,
                 'group' => $group,
                 'lastmod' => $this->lastmod($entry),
@@ -105,6 +108,10 @@ final class SitemapSource
 
         foreach ($items as $item) {
             if ($site !== null && $item['site'] !== $site) {
+                continue;
+            }
+
+            if ($locale !== null && $item['locale'] !== $locale) {
                 continue;
             }
 
@@ -238,6 +245,20 @@ final class SitemapSource
         }));
 
         return ['urls' => $urls, 'alternates' => $alternates];
+    }
+
+    /**
+     * The language a URL is in on a prefix-locale site (from its prefix), or null.
+     */
+    private function urlLocale(string $url): ?string
+    {
+        try {
+            $strategy = app(LocaleStrategy::class);
+
+            return $strategy instanceof PrefixLocaleStrategy ? $strategy->forUrl($url)->current() : null;
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     private function groupId(object $entry): string

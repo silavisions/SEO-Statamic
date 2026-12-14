@@ -18,6 +18,8 @@ if ((bool) config('silaseo.sitemap.enabled', false)) {
     Route::get('sitemaps/{site}.xml', [SitemapController::class, 'site'])
         ->where('site', '[A-Za-z0-9_\-]+')
         ->name('silaseo.sitemap.site');
+    // No .css extension: web servers usually answer *.css themselves.
+    Route::get('sitemaps/style', [SitemapController::class, 'style'])->name('silaseo.sitemap.style');
 }
 
 // IndexNow key verification file. A key must contain a digit (generated keys

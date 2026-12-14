@@ -7,6 +7,11 @@ namespace SilaSeo\Core\Sitemap;
 /**
  * Renders a list of {@see SitemapUrl}s into a sitemaps.org XML document with
  * the xhtml (hreflang) and image extensions.
+ *
+ * An optional CSS stylesheet URL is linked with <?xml-stylesheet?> so a person
+ * opening the sitemap in a browser sees it laid out. Crawlers ignore it. CSS,
+ * not XSLT: browsers are removing XSLT (Chrome stopped running it in 2026), and
+ * an <xhtml:link> in the document already stops Chrome's plain XML tree view.
  */
 final class SitemapRenderer
 {
@@ -15,12 +20,12 @@ final class SitemapRenderer
     /**
      * @param list<SitemapUrl> $urls
      */
-    public function render(array $urls): string
+    public function render(array $urls, ?string $stylesheet = null): string
     {
         $urls = $this->dedupeByLoc($urls);
 
         $lines = [
-            self::HEADER,
+            ...$this->header($stylesheet),
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
                 . ' xmlns:xhtml="http://www.w3.org/1999/xhtml"'
                 . ' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
@@ -56,9 +61,9 @@ final class SitemapRenderer
      *
      * @param list<string> $sitemaps absolute URLs
      */
-    public function renderIndex(array $sitemaps): string
+    public function renderIndex(array $sitemaps, ?string $stylesheet = null): string
     {
-        $lines = [self::HEADER, '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'];
+        $lines = [...$this->header($stylesheet), '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'];
 
         foreach (array_values(array_unique($sitemaps)) as $loc) {
             $lines[] = '  <sitemap><loc>' . $this->escape($loc) . '</loc></sitemap>';
@@ -93,6 +98,18 @@ final class SitemapRenderer
         }
 
         return $unique;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function header(?string $stylesheet): array
+    {
+        if ($stylesheet === null || $stylesheet === '') {
+            return [self::HEADER];
+        }
+
+        return [self::HEADER, '<?xml-stylesheet type="text/css" href="' . $this->escape($stylesheet) . '"?>'];
     }
 
     private function escape(string $value): string
